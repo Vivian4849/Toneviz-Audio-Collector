@@ -1,15 +1,16 @@
 /* ============================================================
- * 主流程控制 —— 11 个页面的切换、试听、录音、词语循环、时间戳记录
+ * 主流程控制 —— 11 个页面的切换、试听、前后测词表、词语循环、时间戳记录
  * ============================================================
  * 页面顺序：
- *  1 进入说明/语音/摄像头   2 个人信息   3 前测录音   4 二维码(第一步)
- *  5 试听(第二步)   6 跟读提示   7 当前练习词语   8 四轮操作
- *  9 训练结束   10 后测录音   11 全部结束(完成打卡)
+ *  1 进入说明/语音/摄像头   2 个人信息   3 前测词表（手机录音）
+ *  4 二维码(第一步)   5 试听(第二步)   6 跟读提示   7 当前练习词语   8 四轮操作
+ *  9 训练结束   10 后测词表（手机录音）   11 全部结束(完成打卡)
  * 其中 7↔8 循环 16 个词：选词→开始训练→4轮→下一个词
+ * 系统内不录音；前测/后测由学生用手机录音，系统只给词表和文件名。
  */
 
 /* 预览模式：网址后加 ?preview=1 即可开启。
-   预览模式下：不校验填写/录音、不请求摄像头麦克风、不写 Google 表格，
+   预览模式下：不校验填写、不请求摄像头麦克风、不写 Google 表格，
    并额外显示「快速跳页」导航，方便一次看完全部 11 步。 */
 const PREVIEW = (function () {
   try {
@@ -25,7 +26,6 @@ const STATE = {
   wordIndex: 0,        // 0 ~ 15，按 ORDER_WORDS 的顺序
   round: 1,            // 1 ~ 4
   listen: { started: false, done: false },  // 页面 5 试听两个按钮的状态
-  recorded: { pre: false, post: false },
   video: 'idle',       // idle | on | denied | nostupport | skipped
   checkedIn: false,
   busy: false
@@ -89,8 +89,9 @@ function postWords() {
   return (Array.isArray(a) && a.length) ? a : CONFIG.words.slice();
 }
 
-/* 把词表画成文字表格：中文不会因为缺字体变成方块，词数也不限 */
-function renderWordTable(el, words) {
+/* 把词表画成文字表格：中文不会因为缺字体变成方块，词数也不限
+   compact = true 时只显示中文 + 拼音（前后测朗读用，不显示意大利语，一行能多放几个词） */
+function renderWordTable(el, words, compact) {
   el.innerHTML = '';
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
@@ -114,7 +115,7 @@ function renderWordTable(el, words) {
       py.textContent = w.pinyin;
       cell.appendChild(py);
     }
-    if (w.it) {
+    if (w.it && !compact) {
       const it = document.createElement('span');
       it.className = 'wt-it';
       it.textContent = w.it;
@@ -146,9 +147,9 @@ function safeLog(event, detail) {
 
 /* ---------- 页面切换 ---------- */
 
-/* 页码 → section id（11 页）；录音页 3 / 10 共用 recordPage */
-const PAGE_IDS = ['introPage', 'page1', 'recordPage', 'page3', 'page4', 'page5',
-                  'wordPage', 'stepPage', 'page8', 'recordPage', 'page10'];
+/* 页码 → section id（11 页）；前测 3 / 后测 10 共用 testPage */
+const PAGE_IDS = ['introPage', 'page1', 'testPage', 'page3', 'page4', 'page5',
+                  'wordPage', 'stepPage', 'page8', 'testPage', 'page10'];
 
 function goToPage(n) {
   const prev = STATE.page;
@@ -164,8 +165,8 @@ function goToPage(n) {
   $('globalMsg').textContent = '';
 
   // 各页进入时的状态初始化
-  if (n === 3) { STATE.phase = 'pre'; RECORDER.reset(); }
-  if (n === 10) { STATE.phase = 'post'; RECORDER.reset(); }
+  if (n === 3) { STATE.phase = 'pre'; }
+  if (n === 10) { STATE.phase = 'post'; }
   if (n === 5) { STATE.listen = { started: false, done: false }; }
   // 从页面 8 回到页面 7 是「下一个词」，不重置；其他路径进入页面 7 都从第 1 词开始
   if (n === 7 && prev !== 8) { STATE.wordIndex = 0; STATE.round = 1; }
@@ -312,23 +313,9 @@ function renderDynamic() {
     }
   }
 
-  // 录音页（页面 3 / 10）—— 整张词表按顺序读一次，只录一次
+  // 前后测页（页面 3 / 10）—— 只显示词表 + 手机录音文件名，系统内不录音
   if (p === 3 || p === 10) {
-    const isPre = STATE.phase === 'pre';
-    $('recordTitle').textContent = t(isPre ? 'p2_title_pre' : 'p2_title_post');
-
-    const imgPath = isPre ? CONFIG.preImage : CONFIG.postImage;
-    if (imgPath) {
-      $('wordImage').src = imgPath;
-      $('wordImage').alt = isPre ? '前测词语 / Parole pre-test' : '后测词语 / Parole post-test';
-      $('wordImageWrap').style.display = '';
-      $('wordTable').style.display = 'none';
-    } else {
-      $('wordImageWrap').style.display = 'none';
-      $('wordTable').style.display = '';
-      renderWordTable($('wordTable'), isPre ? preWords() : postWords());
-    }
-    renderRecordControls();
+    renderTestPage();
   }
 
   // 页面 11：结束页显示词序
@@ -408,75 +395,54 @@ function skipCamera() {
   goToPage(2);
 }
 
-/* ---------- 录音页逻辑 ---------- */
+/* ---------- 前后测页：词表 + 手机录音文件名 ---------- */
 
-/* 文件名完全由系统生成，不再让学生看到或修改 */
-function suggestedFilename() {
-  const s = BACKEND.loadSession() || {};
-  const phase = STATE.phase === 'pre' ? CONFIG.phaseCode.pre : CONFIG.phaseCode.post;
-  const date = (s.date || '').replace(/-/g, '');
-  const clean = function (x) { return String(x || '').replace(/[\\/:*?"<>|]/g, '').trim(); };
-  let name = CONFIG.namingRule
-    .replace('{组别}', clean(s.group) || 'G')
-    .replace('{姓名}', clean(s.name) || 'X')
-    .replace('{阶段}', phase)
-    .replace('{日期}', date)
-    .replace('{词序}', '')
-    .replace('{词语}', '');
-  if (CONFIG.activeWordSet === 'test') name += '_test';
-  return name + RECORDER.extension();
+/* 训练次数：直接用本链接的编号（?order=1 → T1，和测试链接一一对应） */
+function sessionCode() {
+  const id = String(ORDER_ID);
+  if (id === 'test') return 'TEST';
+  const n = id.replace(/[^0-9]/g, '');
+  return n ? ('T' + n) : ('T' + id);
 }
 
-/* 录音页只有两个按钮：录音（含停止 / 重新录制）、播放。
-   之前的「重新录制」是第二个独立按钮，和录音按钮重复，已去掉。 */
-function renderRecordControls() {
-  const done = !!STATE.recorded[STATE.phase];
-  const rec = RECORDER.isRecording();
-  const hasBlob = !!RECORDER.blob;
-  const btn = $('btnRecord');
-  const play = $('btnPlay');
-  const status = $('recordStatus');
+/* 学生手机上要改成这个文件名：姓名_组别_T次数_Pre / Post */
+function testFileName(phase) {
+  const s = BACKEND.loadSession() || {};
+  const clean = function (x, dft) {
+    return String(x || dft || '').replace(/[\\/:*?"<>|]/g, '').trim();
+  };
+  const phaseCode = (CONFIG.testFilePhase || {})[phase] || (phase === 'pre' ? 'Pre' : 'Post');
+  const rule = CONFIG.testFileNameRule || '{姓名}_{组别}_{次数}_{阶段}';
+  return rule
+    .replace('{姓名}', clean(s.name, '姓名'))
+    .replace('{组别}', clean(s.group, 'G'))
+    .replace('{次数}', sessionCode())
+    .replace('{阶段}', phaseCode);
+}
 
-  if (PREVIEW) {
-    btn.textContent = done ? t('pv_simDone') : t('pv_simRecord');
-    btn.className = 'btn ' + (done ? 'btn-secondary' : 'btn-primary');
-    btn.disabled = false;
-    play.style.display = 'none';
-    play.disabled = true;
-    status.textContent = done ? t('pv_simDoneHint') : t('pv_simHint');
-    status.className = 'record-status' + (done ? ' ok' : '');
-    return;
-  }
+/* 画前测 / 后测页：标题 + 整张词表 + 该用的文件名 */
+function renderTestPage() {
+  const isPre = STATE.phase === 'pre';
+  $('testTitle').textContent = t(isPre ? 'p2_title_pre' : 'p2_title_post');
+  renderWordTable($('wordTable'), isPre ? preWords() : postWords(), true);
+  $('fileNameValue').textContent = testFileName(STATE.phase);
+  $('btnCopyFileName').textContent = ts('p2_copyName');
+  $('fnMsg').textContent = '';
+}
 
-  if (rec) {
-    btn.textContent = t('p2_stop');
-    btn.className = 'btn btn-danger';
-  } else if (hasBlob) {
-    btn.textContent = t('p2_rerecord');
-    btn.className = 'btn';
+/* 复制到剪贴板（不支持时退回显示文本，让学生自己抄） */
+function copyText(text, okMsg, msgEl) {
+  if (!text) return;
+  const done = function (msg) {
+    if (!msgEl) return;
+    msgEl.textContent = msg;
+    setTimeout(function () { if (msgEl.textContent === msg) msgEl.textContent = ''; }, 4000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { done(okMsg); })
+      .catch(function () { done(text); });
   } else {
-    btn.textContent = t('p2_record');
-    btn.className = 'btn btn-primary';
-  }
-  btn.disabled = false;
-
-  play.style.display = hasBlob ? '' : 'none';
-  play.textContent = t('p2_play');
-  play.disabled = !hasBlob;
-
-  if (done) {
-    // 一句话说完「已保存 + 点下一步」，避免两段双语占 4 行、把提示挤出屏幕
-    status.textContent = t('p2_saved_hint');
-    status.className = 'record-status ok';
-  } else if (rec) {
-    status.textContent = '● ' + ts('p2_recording');
-    status.className = 'record-status warn';
-  } else if (hasBlob) {
-    status.textContent = t('p2_recorded');
-    status.className = 'record-status';
-  } else {
-    status.textContent = '';
-    status.className = 'record-status';
+    done(text);
   }
 }
 
@@ -545,31 +511,81 @@ function checkIn() {
   }
 }
 
+/* 系统录屏文件名：组别_姓名_T次数_录屏_日期 */
 function videoFilename() {
   const s = BACKEND.loadSession() || {};
   const clean = function (x) { return String(x || 'X').replace(/[\\/:*?"<>|]/g, ''); };
   const date = (s.date || '').replace(/-/g, '');
-  return clean(s.group) + '_' + clean(s.name) + '_录像_' + date + '_词序' + ORDER_ID + VIDEO.extension();
+  return clean(s.group) + '_' + clean(s.name) + '_' + sessionCode() + '_录屏_' + date + VIDEO.extension();
+}
+
+/* 弹窗里列出的三个文件：前测录音 / 后测录音 / 系统录屏 */
+function modalFileList(hasVideo) {
+  const list = [
+    { label: t('modal_fPre'), name: testFileName('pre') },
+    { label: t('modal_fPost'), name: testFileName('post') }
+  ];
+  if (hasVideo && VIDEO.hasBlob()) {
+    list.push({ label: t('modal_fVideo'), name: videoFilename() });
+  }
+  return list;
 }
 
 function openFinishModal(hasVideo) {
   $('modal_hint1').textContent = hasVideo ? t('modal_hint1') : t('modal_hint1_nv');
+
+  const box = $('modalFiles');
+  box.innerHTML = '';
+  modalFileList(hasVideo).forEach(function (f) {
+    const row = document.createElement('div');
+    row.className = 'modal-file';
+    const b = document.createElement('b');
+    b.textContent = f.label;
+    const c = document.createElement('code');
+    c.textContent = f.name;
+    row.appendChild(b);
+    row.appendChild(c);
+    box.appendChild(row);
+  });
+
   const email = CONFIG.teacherEmail || '';
   $('modalEmail').textContent = t('modal_email') + '：' + (email || t('modal_noEmail'));
-  $('btnMailTo').style.display = (email && hasVideo) ? '' : 'none';
+  $('btnMailTo').style.display = email ? '' : 'none';
   $('btnDownloadVideo').style.display = (hasVideo && VIDEO.hasBlob()) ? '' : 'none';
   $('btnCopyEmail').style.display = email ? '' : 'none';
   $('modalMsg').textContent = '';
   $('finishModal').style.display = 'flex';
 }
 
+/* 邮件主题和正文：把三个文件名都写进去，老师一看就知道谁交了什么 */
+function mailDraft() {
+  const s = BACKEND.loadSession() || {};
+  const ses = sessionCode();
+  const hasVideo = VIDEO.hasBlob();
+  const subject = 'Toneviz训练材料_' + (s.group || '') + '_' + (s.name || '') + '_' + ses;
+  const lines = [
+    '老师您好：',
+    '附件是本次 Toneviz 训练的材料，共 ' + (hasVideo ? '3' : '2') + ' 个文件：',
+    '1. 前测录音：' + testFileName('pre'),
+    '2. 后测录音：' + testFileName('post')
+  ];
+  if (hasVideo) lines.push('3. 系统录屏：' + videoFilename());
+  lines.push('');
+  lines.push('学生：' + (s.name || ''));
+  lines.push('组别：' + (s.group || ''));
+  lines.push('训练次数：' + ses + '（词序 ' + ORDER_ID + '）');
+  lines.push('日期：' + (s.date || ''));
+  return { subject: subject, body: lines.join('\n') };
+}
+
 function videoMailto() {
   const email = CONFIG.teacherEmail || '';
   if (!email) return;
-  const s = BACKEND.loadSession() || {};
-  const subject = 'Toneviz录像_' + (s.group || '') + '_' + (s.name || '') + '_' + (s.date || '');
-  const body = '老师您好：\n附件是今天的 Toneviz 练习录像（词序 ' + ORDER_ID + '），请查收。\n\n学生：' + (s.name || '') + '\n组别：' + (s.group || '') + '\n日期：' + (s.date || '');
-  window.location.href = 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  const d = mailDraft();
+  window.location.href = 'mailto:' + encodeURIComponent(email) +
+    '?subject=' + encodeURIComponent(d.subject) +
+    '&body=' + encodeURIComponent(d.body);
+  $('modalMsg').textContent = t('modal_attachTip');
 }
 
 /* ---------- 事件绑定 ---------- */
@@ -589,45 +605,11 @@ function bindEvents() {
   // 页面 7：开始训练
   $('btnStartTraining').addEventListener('click', startTraining);
 
-  // 录音按钮（预览模式下只切换模拟状态）
-  $('btnRecord').addEventListener('click', function () {
-    if (PREVIEW) {
-      STATE.recorded[STATE.phase] = !STATE.recorded[STATE.phase];
-      renderRecordControls();
-      return;
-    }
-    if (STATE.busy) return;
-    if (RECORDER.isRecording()) {
-      STATE.busy = true;
-      RECORDER.stop().then(function (blob) {
-        const filename = suggestedFilename();
-        const phaseName = STATE.phase === 'pre' ? '前测' : '后测';
-        $('recordStatus').textContent = t('p2_uploading');
-        $('recordStatus').className = 'record-status warn';
-        return BACKEND.uploadAudio(blob, filename, phaseName + '（整张词表）').then(function () {
-          STATE.recorded[STATE.phase] = true;
-          safeLog(phaseName + '录音完成', '整张词表 / ' + filename);
-          renderRecordControls();
-        });
-      }).catch(function (err) {
-        $('recordStatus').textContent = t('saveFailed');
-        $('recordStatus').className = 'record-status warn';
-      }).then(function () { STATE.busy = false; });
-    } else {
-      // 重新录制：清掉上一段，重新开始
-      RECORDER.stopPlay();
-      RECORDER.reset();
-      STATE.recorded[STATE.phase] = false;
-      renderRecordControls();
-      RECORDER.start(function (why) {
-        const msg = why === 'DENIED' ? t('p2_micDenied') : t('p2_noSupport');
-        $('recordStatus').textContent = msg;
-        $('recordStatus').className = 'record-status warn';
-      }).then(function () { renderRecordControls(); }).catch(function () {});
-    }
+  // 前后测页：复制手机录音要用的文件名
+  $('btnCopyFileName').addEventListener('click', function () {
+    const name = $('fileNameValue').textContent || '';
+    copyText(name, t('p2_copied', { name: name }), $('fnMsg'));
   });
-
-  $('btnPlay').addEventListener('click', function () { RECORDER.play(); });
 
   // 页面 8：下一轮 / 进入下一个词
   $('btnNextRound').addEventListener('click', function () {
@@ -725,12 +707,10 @@ function onGlobalNext() {
     return;
   }
 
-  // 页面 3 / 10：必须完成这一次的录音
-  if (!PREVIEW && (p === 3 || p === 10)) {
-    if (!STATE.recorded[STATE.phase]) {
-      showGlobalMsg(ts('p2_needRecord'), false);
-      return;
-    }
+  // 页面 3 / 10：系统内不录音，学生用手机录完点「下一步」即可，只记一条时间戳
+  if (p === 3 || p === 10) {
+    const phaseName = p === 3 ? '前测' : '后测';
+    safeLog(phaseName + '-手机录音页已读', '词序 ' + ORDER_ID + ' / 建议文件名 ' + testFileName(STATE.phase));
   }
 
   // 页面 5：必须先点「开始试听」和「试听完成」

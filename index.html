@@ -74,24 +74,22 @@
         <p class="msg" id="p1Msg"></p>
       </section>
 
-      <!-- ========== 页面 3 / 10：录音（共用同一个界面） ========== -->
-      <section class="page page-record fitpage" id="recordPage">
-        <h2 id="recordTitle"></h2>
+      <!-- ========== 页面 3 / 10：前后测词表（系统内不录音，学生用手机录） ========== -->
+      <section class="page page-record fitpage" id="testPage">
+        <h2 id="testTitle"></h2>
         <p class="lead" data-i18n="p2_hint"></p>
 
-        <!-- 词表：默认用文字表格（中文不会变方块）；CONFIG.preImage 有值时改为显示图片 -->
-        <div class="word-image-wrap" id="wordImageWrap" style="display:none">
-          <img class="word-image" id="wordImage" alt="">
-        </div>
         <div class="word-table" id="wordTable"></div>
 
-        <div class="record-panel">
-          <div class="btn-row center">
-            <button type="button" class="btn btn-primary" id="btnRecord"></button>
-            <button type="button" class="btn" id="btnPlay" style="display:none"></button>
+        <div class="fn-box">
+          <div class="fn-label" data-i18n="p2_fileLabel"></div>
+          <div class="fn-row">
+            <code class="fn-value" id="fileNameValue"></code>
+            <button type="button" class="btn btn-secondary" id="btnCopyFileName"></button>
           </div>
-          <div class="record-status" id="recordStatus"></div>
+          <div class="fn-msg" id="fnMsg"></div>
         </div>
+        <p class="hint" data-i18n="p2_sendHint"></p>
       </section>
 
       <!-- ========== 页面 4：第一步 二维码 ========== -->
@@ -213,12 +211,13 @@
     <div class="modal-card">
       <h2 data-i18n="modal_title"></h2>
       <p class="lead" id="modal_hint1" data-i18n="modal_hint1"></p>
+      <div class="modal-files" id="modalFiles"></div>
       <div class="modal-email" id="modalEmail"></div>
       <div class="btn-row center">
-        <button type="button" class="btn btn-primary" id="btnMailTo"></button>
-        <button type="button" class="btn" id="btnDownloadVideo"></button>
-        <button type="button" class="btn" id="btnCopyEmail"></button>
-        <button type="button" class="btn" id="btnCloseModal"></button>
+        <button type="button" class="btn btn-primary" id="btnMailTo" data-i18n="modal_mailto"></button>
+        <button type="button" class="btn" id="btnDownloadVideo" data-i18n="modal_download"></button>
+        <button type="button" class="btn" id="btnCopyEmail" data-i18n="modal_copy"></button>
+        <button type="button" class="btn" id="btnCloseModal" data-i18n="modal_close"></button>
       </div>
       <p class="hint" id="modalMsg"></p>
     </div>
@@ -228,7 +227,6 @@
   <script src="js/order.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/backend.js"></script>
-  <script src="js/recorder.js"></script>
   <script src="js/videorecorder.js"></script>
   <script src="js/monitor.js"></script>
   <script src="js/app.js"></script>

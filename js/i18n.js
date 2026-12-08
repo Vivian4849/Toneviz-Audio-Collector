@@ -41,23 +41,14 @@ const I18N = {
     p1_group_ph: '例如：G1',
     p1_order: '本次词序方案：{id}',
 
-    // 页面 3 / 10 录音页（整张词表，按顺序读完，只录一次）
-    p2_title_pre: '前测词语录音',
-    p2_title_post: '后测词语录音',
-    p2_hint: '下面是要朗读的所有词语。请按顺序全部读完后，点击“停止录音”。只需录一次。',
-    p2_record: '开始录音',
-    p2_recording: '正在录音…',
-    p2_stop: '停止录音',
-    p2_play: '播放录音',
-    p2_rerecord: '重新录制',
-    p2_recorded: '录音完成。可以点「播放录音」检查，或点「重新录制」重录。',
-    p2_uploading: '正在保存录音…',
-    p2_uploaded: '录音已保存',
-    p2_saved_hint: '录音已保存，请点击下方「下一步」继续',
-    p2_needRecord: '请先录制词语的读音',
-    p2_allWordsDone: '录音已完成，点击下一步继续',
-    p2_micDenied: '无法使用麦克风，请允许浏览器访问麦克风后重试',
-    p2_noSupport: '当前浏览器不支持录音，请使用 Chrome 或 Edge',
+    // 页面 3 / 10 前后测词表（学生用手机录音，系统内不录音）
+    p2_title_pre: '前测：用手机录音',
+    p2_title_post: '后测：用手机录音',
+    p2_hint: '请打开手机的录音机，按顺序把下面的词读一遍，只录一段。',
+    p2_fileLabel: '录完把文件名改成（点右侧按钮复制）：',
+    p2_copyName: '复制文件名',
+    p2_copied: '已复制文件名：{name}',
+    p2_sendHint: '训练全部结束后，把这段录音和系统录屏一起发到老师邮箱。',
 
     // 页面 4
     p3_title: '第一步：打开 Toneviz',
@@ -101,27 +92,31 @@ const I18N = {
     // 页面 9：训练结束
     p8_trainTitle: 'Toneviz 训练结束',
     p8_trainHint1: '你已经完成了所有词语的 Toneviz 训练。',
-    p8_trainHint2: '接下来进行后测录音，请按提示读出词语。',
+    p8_trainHint2: '接下来进行后测：打开手机录音机，按提示朗读词语。',
 
     // 页面 11：全部结束
     p10_title: '训练结束',
     p10_hint1: '感谢你的参与！',
-    p10_hint2: '你的姓名、时间记录和录音已经保存。请点击「完成打卡」，然后按提示把视频发给老师。',
+    p10_hint2: '你的操作记录已经保存。请点击「完成打卡」，然后按提示把手机录音和系统录屏发给老师。',
     p10_checkin: '完成打卡',
     p10_checked: '已打卡',
     p10_checking: '正在打卡…',
-    p10_doneHint: '打卡记录已保存。请按弹出的提示，把录像视频用邮件发给老师。',
+    p10_doneHint: '打卡已记录。请按弹出的提示，把手机录音和系统录屏发到老师邮箱。',
     p10_order: '本次词序方案：{id}',
 
     // 结束对话框
-    modal_title: '训练完成 · 请发送录像视频',
-    modal_hint1: '录像已经停止，视频已保存到你的电脑（通常在「下载」文件夹）。请把这段视频作为邮件附件发给老师，不要分段发送。',
-    modal_hint1_nv: '本次没有录像文件。如果你遇到摄像头问题，请直接联系老师。',
+    modal_title: '训练完成 · 请把文件发给老师',
+    modal_hint1: '请把下面这些文件作为附件发给老师：手机录音在手机的录音机里，录屏在电脑的「下载」文件夹里。',
+    modal_hint1_nv: '本次没有录到系统录屏。请把手机上的前测、后测录音发给老师，并说明录屏缺失的原因。',
+    modal_fPre: '前测录音',
+    modal_fPost: '后测录音',
+    modal_fVideo: '系统录屏',
     modal_email: '老师邮箱',
-    modal_mailto: '打开邮件软件',
-    modal_download: '重新下载视频',
+    modal_mailto: '打开邮件（已填好内容）',
+    modal_download: '重新下载录屏',
     modal_copy: '复制邮箱',
     modal_copied: '已复制：{email}',
+    modal_attachTip: '邮件已打开：请手动把文件添加为附件后再发送。',
     modal_close: '关闭',
     modal_noEmail: '老师邮箱尚未设置，请联系老师获取邮箱地址。',
 
@@ -129,17 +124,13 @@ const I18N = {
     pv_banner: '预览模式 · 不会录音、不会录像、不会保存任何数据',
     pv_bannerHint: '可以跳过一切直接点下一步，也可以点上方数字跳到任意一步',
     pv_navLabel: '快速跳页',
-    pv_simRecord: '模拟录音（点一下即完成）',
-    pv_simDone: '✓ 已模拟录音',
-    pv_simHint: '预览模式：这里其实是录音按钮，正式版会调用麦克风',
-    pv_simDoneHint: '正式版在这里保存录音，并提示你点「下一步」',
     pv_finishAll: '跳到全部 {n} 词完成',
     pv_stepDone: '已到最后一轮——点「完成训练」进入结束页',
     pv_end: '预览结束',
     pv_endHint: '这是正式版的最后一步。预览模式没有保存任何数据。',
     pv_steps: [
-      '进入说明', '个人信息', '前测录音', '二维码', '试听', '跟读提示',
-      '当前词语', '四轮操作', '训练结束', '后测录音', '全部结束'
+      '进入说明', '个人信息', '前测（手机录音）', '二维码', '试听', '跟读提示',
+      '当前词语', '四轮操作', '训练结束', '后测（手机录音）', '全部结束'
     ]
   },
 
@@ -181,22 +172,13 @@ const I18N = {
     p1_order: 'Sequenza di parole: {id}',
 
     // Pagina 3 / 10
-    p2_title_pre: 'Registrazione parole — pre-test',
-    p2_title_post: 'Registrazione parole — post-test',
-    p2_hint: 'Qui sotto ci sono tutte le parole da leggere. Leggile in ordine, poi clicca su “Interrompi registrazione”. È sufficiente una sola registrazione.',
-    p2_record: 'Avvia registrazione',
-    p2_recording: 'Registrazione in corso…',
-    p2_stop: 'Interrompi registrazione',
-    p2_play: 'Riproduci registrazione',
-    p2_rerecord: 'Registra di nuovo',
-    p2_recorded: 'Registrazione completata. Puoi cliccare “Riproduci registrazione” per controllare, oppure “Registra di nuovo”.',
-    p2_uploading: 'Salvataggio della registrazione…',
-    p2_uploaded: 'Registrazione salvata',
-    p2_saved_hint: 'Registrazione salvata. Clicca su «Avanti» qui sotto per continuare.',
-    p2_needRecord: 'Registra prima le parole',
-    p2_allWordsDone: 'Registrazione completata. Clicca su Avanti per continuare.',
-    p2_micDenied: 'Impossibile usare il microfono. Concedi l’autorizzazione al browser e riprova.',
-    p2_noSupport: 'Questo browser non supporta la registrazione. Usa Chrome o Edge.',
+    p2_title_pre: 'Pre-test: registra con il telefono',
+    p2_title_post: 'Post-test: registra con il telefono',
+    p2_hint: 'Apri il registratore del telefono e leggi le parole in ordine, in un’unica registrazione.',
+    p2_fileLabel: 'Rinomina il file così (clicca sul pulsante per copiare):',
+    p2_copyName: 'Copia nome file',
+    p2_copied: 'Nome file copiato: {name}',
+    p2_sendHint: 'Alla fine dell’addestramento invia questa registrazione e il video all’insegnante via e-mail.',
 
     // Pagina 4
     p3_title: 'Primo passo: Apri Toneviz',
@@ -240,27 +222,31 @@ const I18N = {
     // Pagina 9
     p8_trainTitle: 'Addestramento Toneviz completato',
     p8_trainHint1: 'Hai completato l’addestramento Toneviz per tutte le parole.',
-    p8_trainHint2: 'Ora procedi con la registrazione del post-test: leggi le parole seguendo le istruzioni.',
+    p8_trainHint2: 'Ora il post-test: apri il registratore vocale del telefono e leggi le parole.',
 
     // Pagina 11
     p10_title: 'Addestramento completato',
     p10_hint1: 'Grazie per la tua partecipazione!',
-    p10_hint2: 'Il tuo nome, i tempi e le registrazioni audio sono stati salvati. Clicca su “Check-in completato”, poi invia il video all’insegnante seguendo le istruzioni.',
+    p10_hint2: 'I tuoi dati sono stati salvati. Clicca su «Check-in completato», poi invia le registrazioni e il video all’insegnante seguendo le istruzioni.',
     p10_checkin: 'Check-in completato',
     p10_checked: 'Check-in effettuato',
     p10_checking: 'Check-in in corso…',
-    p10_doneHint: 'Check-in salvato. Segui le istruzioni a schermo per inviare il video all’insegnante.',
+    p10_doneHint: 'Check-in salvato. Segui le istruzioni a schermo per inviare le registrazioni e il video all’insegnante.',
     p10_order: 'Sequenza di parole: {id}',
 
     // Finestra finale
-    modal_title: 'Esercitazione completata · Invia il video',
-    modal_hint1: 'La registrazione è terminata e il video è stato salvato sul tuo computer (di solito nella cartella Download). Invia quel video come allegato e-mail all’insegnante, senza dividerlo in parti.',
-    modal_hint1_nv: 'Non è stato registrato alcun video. In caso di problemi con la videocamera, contatta direttamente l’insegnante.',
+    modal_title: 'Esercitazione completata · Invia i file',
+    modal_hint1: 'Invia i file qui sotto come allegati all’insegnante: le registrazioni sono nel registratore del telefono, il video nella cartella «Download» del computer.',
+    modal_hint1_nv: 'Non è stato registrato alcun video. Invia all’insegnante le registrazioni pre e post del telefono e spiega il motivo.',
+    modal_fPre: 'Pre-test',
+    modal_fPost: 'Post-test',
+    modal_fVideo: 'Video',
     modal_email: 'E-mail dell’insegnante',
-    modal_mailto: 'Apri il programma di posta',
+    modal_mailto: 'Apri e-mail (già compilata)',
     modal_download: 'Scarica di nuovo il video',
     modal_copy: 'Copia l’indirizzo',
     modal_copied: 'Copiato: {email}',
+    modal_attachTip: 'E-mail aperta: allega i file manualmente prima di inviare.',
     modal_close: 'Chiudi',
     modal_noEmail: 'L’indirizzo dell’insegnante non è impostato: contattalo per riceverlo.',
 
@@ -268,17 +254,13 @@ const I18N = {
     pv_banner: 'Modalità anteprima · nessuna registrazione audio/video, nessun dato salvato',
     pv_bannerHint: 'Puoi saltare tutto e cliccare Avanti, oppure cliccare i numeri qui sopra per andare a qualsiasi passaggio',
     pv_navLabel: 'Vai alla pagina',
-    pv_simRecord: 'Registrazione simulata (clicca per completare)',
-    pv_simDone: '✓ Registrazione simulata',
-    pv_simHint: 'Modalità anteprima: qui normalmente si registra con il microfono',
-    pv_simDoneHint: 'Nella versione finale qui viene salvata la registrazione e ti viene chiesto di cliccare Avanti',
     pv_finishAll: 'Vai alla fine di tutte le {n} parole',
     pv_stepDone: 'Ultimo turno: clicca “Allenamento completato” per andare alla pagina finale',
     pv_end: 'Anteprima terminata',
     pv_endHint: 'Questo è l’ultimo passaggio della versione finale. In anteprima non è stato salvato alcun dato.',
     pv_steps: [
-      'Introduzione', 'Dati personali', 'Pre-test', 'Codice QR', 'Ascolto', 'Ripetizione',
-      'Parola da esercitare', '4 turni', 'Fine addestramento', 'Post-test', 'Fine'
+      'Introduzione', 'Dati personali', 'Pre-test (telefono)', 'Codice QR', 'Ascolto', 'Ripetizione',
+      'Parola da esercitare', '4 turni', 'Fine addestramento', 'Post-test (telefono)', 'Fine'
     ]
   }
 };
