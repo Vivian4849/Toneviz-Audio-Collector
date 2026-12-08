@@ -176,12 +176,13 @@ function goToPage(n) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* 底部全局「下一步」：进入说明页、当前词语页、四轮操作页都隐藏；
-   四轮操作页全部 16 词 × 4 轮完成后才重新出现。 */
+/* 底部全局「下一步」：进入说明页、试听页、当前词语页、四轮操作页都隐藏；
+   试听页只能用「试听完成」推进，四轮操作页全部 16 词 × 4 轮完成后才重新出现。 */
 function applyGlobalNextVisibility() {
   const p = STATE.page;
   let show = true;
   if (p === 1) show = false;
+  if (p === 5) show = false;
   if (p === 7) show = false;
   if (p === 8) show = allRoundsDone();
   if (p === TOTAL_PAGES) show = !STATE.checkedIn;
@@ -227,12 +228,13 @@ function renderDynamic() {
     $('orderChip').textContent = t('p1_order', { id: ORDER_ID });
   }
 
-  // 页面 4：二维码（按编号自动切女声 / 男声示范）+ 可点击链接
+  // 页面 4：二维码（按编号自动切女声 / 男声 / 测试专用）+ 可点击链接
   if (p === 4) {
     const q = qrFor();
     $('qrImage').src = q.img;
-    $('qrImage').alt = (q.voice === 'male' ? '男声示范二维码 / Codice QR voce maschile'
-                                          : '女声示范二维码 / Codice QR voce femminile');
+    $('qrImage').alt = q.voice === 'male' ? '男声示范二维码 / Codice QR voce maschile'
+                      : q.voice === 'test' ? '测试二维码 / Codice QR di prova'
+                      : '女声示范二维码 / Codice QR voce femminile';
     let link = $('qrLink');
     if (!link) {
       link = document.createElement('a');
@@ -796,6 +798,46 @@ function init() {
       img.style.border = '2px dashed #f59e0b';
       img.style.minHeight = '60px';
     });
+  });
+
+  initZoom();
+}
+
+/* ---------- 提示图点击放大（一屏放得下，但图上的字可能小，点一下看全屏） ---------- */
+
+function initZoom() {
+  let mask = null;
+
+  function close() {
+    if (!mask) return;
+    mask.parentNode.removeChild(mask);
+    mask = null;
+  }
+
+  function open(src, alt) {
+    close();
+    mask = document.createElement('div');
+    mask.className = 'zoom-mask';
+    const big = document.createElement('img');
+    big.src = src;
+    big.alt = alt || '';
+    const tip = document.createElement('div');
+    tip.className = 'zoom-tip';
+    tip.textContent = '点击任意处关闭 / Clicca per chiudere';
+    mask.appendChild(big);
+    mask.appendChild(tip);
+    mask.addEventListener('click', close);
+    document.body.appendChild(mask);
+  }
+
+  document.addEventListener('click', function (e) {
+    const img = e.target.closest ? e.target.closest('.hint-image, .step-image, .qr-image') : null;
+    if (!img || !img.getAttribute('src')) return;
+    open(img.getAttribute('src'), img.getAttribute('alt'));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') close();
   });
 }
 

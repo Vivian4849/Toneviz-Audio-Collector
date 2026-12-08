@@ -351,6 +351,39 @@ input:focus {
   display: inline-block;
 }
 
+/* ---------- 提示图点击放大（整页遮罩） ---------- */
+.hint-image,
+.step-image,
+.qr-image { cursor: zoom-in; }
+.zoom-mask {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, .9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.zoom-mask img {
+  max-width: 96vw;
+  max-height: 92vh;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+.zoom-mask .zoom-tip {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #e5e7eb;
+  font-size: .85rem;
+}
+
 /* ---------- 消息 ---------- */
 .msg { min-height: 22px; font-size: .9rem; margin: 6px 0; color: var(--error); }
 .msg.ok { color: var(--ok); }
@@ -622,6 +655,44 @@ input:focus {
     min-height: 150px;
     max-height: 100%;
   }
+
+  /* 试听页 / 跟读提示页：提示图吃掉剩下的高度，文字和按钮固定在下方 */
+  .fitpage.active > .hint-images {
+    flex: 1 1 auto;
+    min-height: 110px;
+    margin: 8px 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fitpage.active > .hint-images > .hint-image {
+    width: auto;
+    max-width: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+  #page4.active > .center-stack,
+  #page5.active > .center-stack {
+    flex: 0 0 auto;
+    padding: 0;
+  }
+  #page4.active > .center-stack .btn-row { margin: 10px 0 6px; }
+  #page4.active .hint:empty { display: none; }
+
+  /* 这两页的标题和说明压紧一点，把高度让给图片 */
+  #page4.active > h2,
+  #page5.active > h2 {
+    font-size: 1.06rem;
+    line-height: 1.35;
+    margin: 0 0 4px;
+  }
+  #page4.active .lead,
+  #page5.active .lead {
+    font-size: .85rem;
+    line-height: 1.42;
+    margin-bottom: 6px;
+  }
+  #page4.active .btn { padding: 9px 18px; font-size: .95rem; }
 }
 
 /* 预览模式顶部有横幅和跳页条，空间本来就不够，不做「一屏压缩」，照常滚动 */

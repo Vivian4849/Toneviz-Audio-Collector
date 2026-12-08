@@ -51,19 +51,22 @@ const CONFIG = {
   postTestWords: [],
 
   // ---------- 二维码（第一步）----------
-  // 女声示范 / 男声示范两套 Toneviz 入口
+  // 女声示范 / 男声示范 / 测试（4 词试跑用第三张）
   qrVoice: {
     female: 'assets/qr/female-demo.png',
-    male: 'assets/qr/male-demo.png'
+    male: 'assets/qr/male-demo.png',
+    test: 'assets/qr/test-demo.png'
   },
   qrLinkVoice: {
     female: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5',
-    male: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h'
+    male: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
+    test: 'https://app.tickwhale.com/h5/toneviz/?id=ds6uoc8rm3q4'
   },
   // 哪个编号用哪个人声。留空 {} = 奇数编号女声、偶数编号男声（1/3/5 女声，2/4/6 男声）
   // 想单独改某一条，例如：{ '7': 'male', '8': 'female' }
+  // 'test' = 测试链接专用二维码
   qrVoiceByOrder: {
-    test: 'female'
+    test: 'test'
   },
 
   // 页面 5：第二步「播放四次」试听提示图
@@ -122,11 +125,13 @@ CONFIG.activeWordSet = 'main';
   }
 })();
 
-/* ---------- 某个词序编号用哪个人声 ---------- */
+/* ---------- 某个词序编号用哪套二维码 ---------- */
 CONFIG.voiceFor = function (orderId) {
   const map = CONFIG.qrVoiceByOrder || {};
   const key = String(orderId);
-  if (map[key] === 'male' || map[key] === 'female') return map[key];
+  if (map[key] === 'male' || map[key] === 'female' || map[key] === 'test') return map[key];
+  // 测试链接默认用测试二维码
+  if (key === 'test') return 'test';
   const n = parseInt(key.replace(/[^0-9]/g, ''), 10);
   if (!isNaN(n) && n % 2 === 0) return 'male';
   return 'female';
