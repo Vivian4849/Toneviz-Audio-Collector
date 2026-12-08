@@ -77,6 +77,66 @@ function allRoundsDone() {
   return STATE.wordIndex >= totalWords() - 1 && STATE.round >= CONFIG.roundsPerWord;
 }
 
+/* ---------- 前测 / 后测词表 ---------- */
+
+/* 留空 CONFIG.preTestWords / postTestWords 时，直接用训练词表（按你填写的先后） */
+function preWords() {
+  const a = CONFIG.preTestWords;
+  return (Array.isArray(a) && a.length) ? a : CONFIG.words.slice();
+}
+function postWords() {
+  const a = CONFIG.postTestWords;
+  return (Array.isArray(a) && a.length) ? a : CONFIG.words.slice();
+}
+
+/* 把词表画成文字表格：中文不会因为缺字体变成方块，词数也不限 */
+function renderWordTable(el, words) {
+  el.innerHTML = '';
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const cell = document.createElement('div');
+    cell.className = 'wt-cell';
+
+    const n = document.createElement('span');
+    n.className = 'wt-n';
+    n.textContent = (i + 1) + '.';
+
+    const cn = document.createElement('span');
+    cn.className = 'wt-cn';
+    cn.textContent = w.text || '';
+
+    cell.appendChild(n);
+    cell.appendChild(cn);
+
+    if (w.pinyin) {
+      const py = document.createElement('span');
+      py.className = 'wt-py';
+      py.textContent = w.pinyin;
+      cell.appendChild(py);
+    }
+    if (w.it) {
+      const it = document.createElement('span');
+      it.className = 'wt-it';
+      it.textContent = w.it;
+      cell.appendChild(it);
+    }
+    el.appendChild(cell);
+  }
+}
+
+/* ---------- 二维码：按词序编号选女声 / 男声 ---------- */
+
+function qrFor() {
+  const voice = (typeof CONFIG.voiceFor === 'function') ? CONFIG.voiceFor(ORDER_ID) : 'female';
+  const imgs = CONFIG.qrVoice || {};
+  const links = CONFIG.qrLinkVoice || {};
+  return {
+    voice: voice,
+    img: imgs[voice] || '',
+    link: links[voice] || ''
+  };
+}
+
 function safeLog(event, detail) {
   if (PREVIEW) return; // 预览模式不写任何数据
   BACKEND.log(event, detail).catch(function () {
@@ -167,9 +227,12 @@ function renderDynamic() {
     $('orderChip').textContent = t('p1_order', { id: ORDER_ID });
   }
 
-  // 页面 4：二维码 + 可点击链接
+  // 页面 4：二维码（按编号自动切女声 / 男声示范）+ 可点击链接
   if (p === 4) {
-    $('qrImage').src = CONFIG.qrImage;
+    const q = qrFor();
+    $('qrImage').src = q.img;
+    $('qrImage').alt = (q.voice === 'male' ? '男声示范二维码 / Codice QR voce maschile'
+                                          : '女声示范二维码 / Codice QR voce femminile');
     let link = $('qrLink');
     if (!link) {
       link = document.createElement('a');
@@ -179,9 +242,9 @@ function renderDynamic() {
       link.className = 'qr-link';
       $('qrImage').parentNode.appendChild(link);
     }
-    if (CONFIG.qrLink) {
-      link.href = CONFIG.qrLink;
-      link.textContent = CONFIG.qrLink;
+    if (q.link) {
+      link.href = q.link;
+      link.textContent = q.link;
       link.style.display = '';
     } else {
       link.style.display = 'none';
@@ -247,18 +310,21 @@ function renderDynamic() {
     }
   }
 
-  // 录音页（页面 3 / 10）—— 一张图片包含所有词语，只录一次
+  // 录音页（页面 3 / 10）—— 整张词表按顺序读一次，只录一次
   if (p === 3 || p === 10) {
     const isPre = STATE.phase === 'pre';
     $('recordTitle').textContent = t(isPre ? 'p2_title_pre' : 'p2_title_post');
-    $('namingRuleText').textContent = CONFIG.namingRule;
-    $('namingRuleNote').textContent = CONFIG.namingRuleNote.zh + '\n' + CONFIG.namingRuleNote.it;
-    const imgSrc = isPre ? CONFIG.preImage : CONFIG.postImage;
-    $('wordImage').src = imgSrc;
-    $('wordImage').alt = isPre ? '前测词语 / Parole pre-test' : '后测词语 / Parole post-test';
-    if (!$('recordFilename').value.trim() || $('recordFilename').dataset.phase !== STATE.phase) {
-      $('recordFilename').value = suggestedFilename();
-      $('recordFilename').dataset.phase = STATE.phase;
+
+    const imgPath = isPre ? CONFIG.preImage : CONFIG.postImage;
+    if (imgPath) {
+      $('wordImage').src = imgPath;
+      $('wordImage').alt = isPre ? '前测词语 / Parole pre-test' : '后测词语 / Parole post-test';
+      $('wordImageWrap').style.display = '';
+      $('wordTable').style.display = 'none';
+    } else {
+      $('wordImageWrap').style.display = 'none';
+      $('wordTable').style.display = '';
+      renderWordTable($('wordTable'), isPre ? preWords() : postWords());
     }
     renderRecordControls();
   }
@@ -313,7 +379,8 @@ function beginSession() {
     const d = new Date();
     const today = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
     BACKEND.initSession('', today, '');
-    safeLog('进入系统', '摄像头录像已开启 / 词序 ' + ORDER_ID + ' / ' + ORDER.describeFor(ORDER_ID));
+    safeLog('进入系统', '摄像头录像已开启 / 词序 ' + ORDER_ID + ' / 人声示范 ' + qrFor().voice +
+                       ' / 词表 ' + CONFIG.activeWordSet + '（' + totalWords() + '词）');
     goToPage(2);
   }).catch(function () {
     STATE.busy = false;
@@ -341,54 +408,73 @@ function skipCamera() {
 
 /* ---------- 录音页逻辑 ---------- */
 
+/* 文件名完全由系统生成，不再让学生看到或修改 */
 function suggestedFilename() {
   const s = BACKEND.loadSession() || {};
   const phase = STATE.phase === 'pre' ? CONFIG.phaseCode.pre : CONFIG.phaseCode.post;
   const date = (s.date || '').replace(/-/g, '');
+  const clean = function (x) { return String(x || '').replace(/[\\/:*?"<>|]/g, '').trim(); };
   let name = CONFIG.namingRule
-    .replace('{组别}', (s.group || 'G').replace(/[\\/:*?"<>|]/g, ''))
-    .replace('{姓名}', (s.name || 'X').replace(/[\\/:*?"<>|]/g, ''))
+    .replace('{组别}', clean(s.group) || 'G')
+    .replace('{姓名}', clean(s.name) || 'X')
     .replace('{阶段}', phase)
     .replace('{日期}', date)
     .replace('{词序}', '')
     .replace('{词语}', '');
+  if (CONFIG.activeWordSet === 'test') name += '_test';
   return name + RECORDER.extension();
 }
 
+/* 录音页只有两个按钮：录音（含停止 / 重新录制）、播放。
+   之前的「重新录制」是第二个独立按钮，和录音按钮重复，已去掉。 */
 function renderRecordControls() {
   const done = !!STATE.recorded[STATE.phase];
   const rec = RECORDER.isRecording();
+  const hasBlob = !!RECORDER.blob;
+  const btn = $('btnRecord');
+  const play = $('btnPlay');
+  const status = $('recordStatus');
 
   if (PREVIEW) {
-    $('btnRecord').textContent = done ? t('pv_simDone') : t('pv_simRecord');
-    $('btnRecord').className = 'btn ' + (done ? 'btn-secondary' : 'btn-primary');
-    $('btnPlay').style.display = 'none';
-    $('btnRerecord').style.display = 'none';
-    const st = $('recordStatus');
-    st.textContent = done ? t('pv_simDoneHint') : t('pv_simHint');
-    st.className = 'record-status' + (done ? ' ok' : '');
+    btn.textContent = done ? t('pv_simDone') : t('pv_simRecord');
+    btn.className = 'btn ' + (done ? 'btn-secondary' : 'btn-primary');
+    btn.disabled = false;
+    play.style.display = 'none';
+    play.disabled = true;
+    status.textContent = done ? t('pv_simDoneHint') : t('pv_simHint');
+    status.className = 'record-status' + (done ? ' ok' : '');
     return;
   }
 
-  $('btnPlay').style.display = '';
-  $('btnRerecord').style.display = '';
-  $('btnRecord').textContent = rec ? t('p2_stop') : (RECORDER.blob ? t('p2_rerecord') : t('p2_record'));
-  $('btnRecord').className = 'btn ' + (rec ? 'btn-danger' : 'btn-primary');
-  $('btnPlay').textContent = t('p2_play');
-  $('btnPlay').disabled = !RECORDER.blob;
-  $('btnRerecord').textContent = t('p2_rerecord');
-  $('btnRerecord').disabled = !RECORDER.blob;
+  if (rec) {
+    btn.textContent = t('p2_stop');
+    btn.className = 'btn btn-danger';
+  } else if (hasBlob) {
+    btn.textContent = t('p2_rerecord');
+    btn.className = 'btn';
+  } else {
+    btn.textContent = t('p2_record');
+    btn.className = 'btn btn-primary';
+  }
+  btn.disabled = false;
 
-  const status = $('recordStatus');
-  if (done) { status.textContent = t('p2_uploaded') + '\n' + t('p2_allWordsDone'); status.className = 'record-status ok'; }
-  else if (rec) { status.textContent = '● ' + ts('p2_record'); status.className = 'record-status warn'; }
-  else if (RECORDER.blob) { status.textContent = t('p2_recorded'); status.className = 'record-status'; }
-  else { status.textContent = ''; status.className = 'record-status'; }
-}
+  play.style.display = hasBlob ? '' : 'none';
+  play.textContent = t('p2_play');
+  play.disabled = !hasBlob;
 
-function ensureFilename() {
-  if (!$('recordFilename').value.trim()) {
-    $('recordFilename').value = suggestedFilename();
+  if (done) {
+    // 一句话说完「已保存 + 点下一步」，避免两段双语占 4 行、把提示挤出屏幕
+    status.textContent = t('p2_saved_hint');
+    status.className = 'record-status ok';
+  } else if (rec) {
+    status.textContent = '● ' + ts('p2_recording');
+    status.className = 'record-status warn';
+  } else if (hasBlob) {
+    status.textContent = t('p2_recorded');
+    status.className = 'record-status';
+  } else {
+    status.textContent = '';
+    status.className = 'record-status';
   }
 }
 
@@ -512,14 +598,13 @@ function bindEvents() {
     if (RECORDER.isRecording()) {
       STATE.busy = true;
       RECORDER.stop().then(function (blob) {
-        ensureFilename();
-        const filename = $('recordFilename').value.trim() || suggestedFilename();
+        const filename = suggestedFilename();
         const phaseName = STATE.phase === 'pre' ? '前测' : '后测';
         $('recordStatus').textContent = t('p2_uploading');
         $('recordStatus').className = 'record-status warn';
-        return BACKEND.uploadAudio(blob, filename, phaseName + '（整张词语表）').then(function () {
+        return BACKEND.uploadAudio(blob, filename, phaseName + '（整张词表）').then(function () {
           STATE.recorded[STATE.phase] = true;
-          safeLog(phaseName + '录音完成', '整张词语表 / ' + filename);
+          safeLog(phaseName + '录音完成', '整张词表 / ' + filename);
           renderRecordControls();
         });
       }).catch(function (err) {
@@ -527,6 +612,11 @@ function bindEvents() {
         $('recordStatus').className = 'record-status warn';
       }).then(function () { STATE.busy = false; });
     } else {
+      // 重新录制：清掉上一段，重新开始
+      RECORDER.stopPlay();
+      RECORDER.reset();
+      STATE.recorded[STATE.phase] = false;
+      renderRecordControls();
       RECORDER.start(function (why) {
         const msg = why === 'DENIED' ? t('p2_micDenied') : t('p2_noSupport');
         $('recordStatus').textContent = msg;
@@ -536,13 +626,6 @@ function bindEvents() {
   });
 
   $('btnPlay').addEventListener('click', function () { RECORDER.play(); });
-  $('btnRerecord').addEventListener('click', function () {
-    RECORDER.stopPlay(); RECORDER.reset();
-    STATE.recorded[STATE.phase] = false;
-    $('recordFilename').value = suggestedFilename();
-    $('recordFilename').dataset.phase = STATE.phase;
-    renderRecordControls();
-  });
 
   // 页面 8：下一轮 / 进入下一个词
   $('btnNextRound').addEventListener('click', function () {
@@ -686,12 +769,13 @@ function init() {
   }
 
   if (PREVIEW) {
+    document.body.classList.add('preview-mode');
     buildPreviewNav();
     $('previewBar').style.display = '';
     $('previewNav').style.display = '';
     $('fName').value = '演示用户';
     $('fGroup').value = 'G-DEMO';
-    $('btnPreviewFinishAll').textContent = t('pv_finishAll');
+    $('btnPreviewFinishAll').textContent = t('pv_finishAll', { n: totalWords() });
   } else {
     MONITOR.start();
   }

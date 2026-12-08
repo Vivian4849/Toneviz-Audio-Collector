@@ -75,36 +75,27 @@
       </section>
 
       <!-- ========== 页面 3 / 10：录音（共用同一个界面） ========== -->
-      <section class="page" id="recordPage">
+      <section class="page page-record fitpage" id="recordPage">
         <h2 id="recordTitle"></h2>
         <p class="lead" data-i18n="p2_hint"></p>
 
-        <div class="naming-box">
-          <div class="naming-label" data-i18n="p2_naming"></div>
-          <code class="naming-code" id="namingRuleText"></code>
-          <div class="naming-note" id="namingRuleNote"></div>
-        </div>
-
-        <div class="word-image-wrap">
+        <!-- 词表：默认用文字表格（中文不会变方块）；CONFIG.preImage 有值时改为显示图片 -->
+        <div class="word-image-wrap" id="wordImageWrap" style="display:none">
           <img class="word-image" id="wordImage" alt="">
         </div>
+        <div class="word-table" id="wordTable"></div>
+
         <div class="record-panel">
-          <div class="form-row">
-            <label for="recordFilename"><span data-i18n="p2_filename"></span></label>
-            <input type="text" id="recordFilename" spellcheck="false">
-            <div class="hint" data-i18n="p2_filename_hint"></div>
-          </div>
-          <div class="btn-row">
+          <div class="btn-row center">
             <button type="button" class="btn btn-primary" id="btnRecord"></button>
-            <button type="button" class="btn" id="btnPlay" disabled></button>
-            <button type="button" class="btn" id="btnRerecord" disabled></button>
+            <button type="button" class="btn" id="btnPlay" style="display:none"></button>
           </div>
           <div class="record-status" id="recordStatus"></div>
         </div>
       </section>
 
       <!-- ========== 页面 4：第一步 二维码 ========== -->
-      <section class="page" id="page3">
+      <section class="page fitpage" id="page3">
         <h2 data-i18n="p3_title"></h2>
         <div class="center-stack">
           <img class="qr-image" id="qrImage" alt="">
@@ -160,7 +151,7 @@
       </section>
 
       <!-- ========== 页面 8：四轮操作（4-1 ~ 4-4） ========== -->
-      <section class="page" id="stepPage">
+      <section class="page fitpage" id="stepPage">
         <h2 data-i18n="p7_title"></h2>
         <div class="step-meta">
           <span id="stepWordProgress"></span>

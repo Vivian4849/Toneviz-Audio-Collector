@@ -48,7 +48,7 @@ html, body {
 
 /* ---------- 顶部 ---------- */
 .app-header {
-  padding: 22px 0 12px;
+  padding: 16px 0 10px;
 }
 .header-top {
   display: flex;
@@ -150,36 +150,40 @@ input:focus {
   border-color: var(--primary);
 }
 
-/* ---------- 命名规则 ---------- */
-.naming-box {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-left: 4px solid var(--primary);
+/* ---------- 前测 / 后测词表（文字表格，词数不限） ---------- */
+.word-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 6px;
+  margin: 2px 0 10px;
+  padding: 8px;
+  max-height: 36vh;
+  overflow-y: auto;
+  background: #fbfdff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.wt-cell {
+  background: #f2f7fd;
+  border: 1px solid #d7e3f3;
   border-radius: 8px;
-  padding: 12px 16px;
-  margin: 0 0 20px;
+  padding: 5px 9px;
+  line-height: 1.25;
+  text-align: left;
 }
-.naming-label { font-weight: 700; font-size: .9rem; color: var(--primary-dark); }
-.naming-code {
-  display: block;
-  margin: 6px 0;
-  font-size: 1.02rem;
-  color: #111827;
-  background: #fff;
-  padding: 7px 10px;
-  border-radius: 6px;
-  word-break: break-all;
-}
-.naming-note { font-size: .86rem; color: #475569; }
+.wt-n { font-size: .74rem; color: #94a3b8; margin-right: 5px; }
+.wt-cn { font-size: 1.05rem; font-weight: 700; color: #111827; }
+.wt-py { display: block; font-size: .76rem; color: #6b7280; }
+.wt-it { display: block; font-size: .78rem; color: #1d4ed8; }
 
-/* ---------- 录音布局（一张词语表图片 + 录音控件） ---------- */
+/* ---------- 录音布局（整张词表 + 录音控件，一屏放完不滚动） ---------- */
 .word-image-wrap {
   text-align: center;
-  margin: 4px 0 18px;
+  margin: 2px 0 10px;
 }
 .word-image {
   max-width: 100%;
-  max-height: 52vh;
+  max-height: 36vh;
   object-fit: contain;
   background: #fff;
   border: 1px solid var(--border);
@@ -187,7 +191,12 @@ input:focus {
   display: block;
   margin: 0 auto;
 }
-.record-panel { max-width: 640px; }
+.record-panel { max-width: 640px; margin: 0 auto; }
+.page-record { padding: 18px 24px 14px; }
+.page-record h2 { font-size: 1.22rem; margin-bottom: 2px; }
+.page-record .lead { margin-bottom: 8px; font-size: .95rem; }
+.page-record .btn-row { margin: 6px 0 4px; }
+.page-record .record-status { margin-top: 2px; }
 
 /* 当前练习词语页：图片更醒目 */
 .current-word-image {
@@ -258,30 +267,40 @@ input:focus {
 }
 
 .record-status {
-  min-height: 26px;
+  min-height: 22px;
   font-size: .9rem;
-  margin-top: 8px;
+  margin-top: 4px;
   color: var(--muted);
+  text-align: center;
 }
-.record-status.ok { color: var(--ok); font-weight: 600; }
+/* 录音已保存：做成醒目的绿色提示条，紧贴按钮，不用滚到页面底部才看见 */
+.record-status.ok {
+  color: #065f46;
+  font-weight: 700;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 9px;
+  padding: 8px 12px;
+}
 .record-status.warn { color: var(--warn); font-weight: 600; }
 
 /* ---------- 居中内容 ---------- */
-.center-stack { text-align: center; padding: 12px 0; }
-.center-stack .lead { margin-bottom: 12px; }
+.center-stack { text-align: center; padding: 6px 0; }
+.center-stack .lead { margin-bottom: 8px; }
 .qr-link {
   display: inline-block;
-  margin: 0 auto 12px;
+  margin: 0 auto 8px;
   color: var(--primary);
   word-break: break-all;
   font-size: .92rem;
 }
 .qr-image {
-  width: 300px;
-  max-width: 80vw;
+  width: auto;
+  max-width: min(100%, 520px);
+  max-height: 46vh;
   height: auto;
   display: block;
-  margin: 16px auto 20px;
+  margin: 8px auto 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
@@ -324,7 +343,7 @@ input:focus {
 .step-image-wrap { text-align: center; }
 .step-image {
   max-width: 100%;
-  max-height: 58vh;
+  max-height: 44vh;
   object-fit: contain;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -507,4 +526,118 @@ input:focus {
   .word-image { max-width: 100%; }
   .btn { padding: 10px 14px; }
   .btn-next { width: 100%; }
+  .word-table { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); max-height: 34vh; }
+  .page-record { padding: 14px 12px 10px; }
+}
+
+/* ---------- 矮屏幕（笔记本 768 高）：再压一点，保证录音页一屏放完 ---------- */
+@media (max-height: 800px) {
+  .app-header { padding: 8px 0 4px; }
+  .app-header h1 { font-size: 1.05rem; line-height: 1.25; }
+  .subtitle { display: none; }
+  .progress-wrap { margin-top: 6px; }
+  .progress-label { font-size: .76rem; margin-bottom: 2px; }
+  .progress-track { height: 5px; }
+  .page { padding: 14px 20px 12px; }
+  .page-record h2 { font-size: 1.08rem; margin-bottom: 0; }
+  .page-record .lead { font-size: .86rem; margin-bottom: 6px; }
+  .word-table { max-height: 33vh; gap: 5px; padding: 6px; }
+  .wt-cell { padding: 4px 8px; }
+  .wt-cn { font-size: .98rem; }
+  .app-footer { padding: 6px 0 8px; }
+  .btn-next { padding: 9px 26px; font-size: 1rem; }
+  .record-status.ok { font-size: .82rem; padding: 6px 10px; line-height: 1.45; }
+  .page-record .lead { font-size: .84rem; margin-bottom: 4px; }
+  .qr-image { max-height: 30vh; }
+  .page h2 { font-size: 1.2rem; margin-bottom: 2px; }
+  /* 四轮操作页：图缩小一点，步骤图 + 按钮一屏放完 */
+  .step-meta { margin-bottom: 6px; font-size: .84rem; }
+  .step-meta span { padding: 3px 10px; }
+  .word-info-compact { padding: 6px 10px; margin-bottom: 8px; }
+  .step-image { max-height: 38vh; }
+  .page .btn-row { margin: 8px 0; }
+}
+
+/* 空的消息行不要占位（录音页底部空间很紧） */
+.msg:empty { min-height: 0; margin: 0; }
+
+/* ---------- 一屏放完：录音页 / 二维码页 / 四轮操作页 ----------
+   思路：整页固定为视口高度，图片或词表占据「剩余空间」并自动缩放，
+   这样无论屏幕多高都不会把提示和按钮挤出屏幕。 */
+@media (min-height: 560px) {
+  .app { height: 100vh; height: 100dvh; }
+
+  .app-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 普通页：内容多就在卡片内部滚动，底部按钮永远可见 */
+  .page.active {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* 三张「一屏放完」的页：不产生整体滚动 */
+  .fitpage.active {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .fitpage.active > * { flex: 0 0 auto; }
+
+  /* 录音页：词表吃掉剩余高度，词多时在表格内部滚，按钮不被推走 */
+  .fitpage.active > .word-table {
+    flex: 1 1 auto;
+    min-height: 96px;
+  }
+
+  /* 二维码页：图片按剩余高度缩放 */
+  .fitpage.active > .center-stack {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .fitpage.active > .center-stack > * { flex: 0 0 auto; }
+  .fitpage.active > .center-stack > .qr-image {
+    flex: 0 1 auto;
+    min-height: 130px;
+    max-height: 100%;
+  }
+
+  /* 四轮操作页：步骤图按剩余高度缩放 */
+  .fitpage.active > .step-image-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fitpage.active > .step-image-wrap > .step-image {
+    min-height: 150px;
+    max-height: 100%;
+  }
+}
+
+/* 预览模式顶部有横幅和跳页条，空间本来就不够，不做「一屏压缩」，照常滚动 */
+body.preview-mode .app { height: auto; min-height: 100vh; }
+body.preview-mode .page.active { flex: 0 0 auto; overflow-y: visible; }
+body.preview-mode .fitpage.active { display: block; overflow: visible; }
+body.preview-mode .fitpage.active > .word-table { flex: none; }
+body.preview-mode .qr-image { max-height: 46vh; }
+body.preview-mode .step-image { max-height: 52vh; }
+
+/* 更矮的屏幕（720 高）再让出一点空间 */
+@media (max-height: 745px) {
+  .app-footer { padding: 4px 0 6px; }
+  .page { padding: 12px 18px 10px; }
+  .page-record .lead { font-size: .82rem; }
+  .word-table { max-height: 30vh; }
+  .qr-image { max-height: 28vh; }
+  .step-image { max-height: 36vh; }
 }

@@ -17,66 +17,84 @@
     .tip { background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;
            padding: 12px 14px; font-size: .88rem; color: #334155; line-height: 1.7; }
     .tip b { color: #1d4ed8; }
-    .btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+    .tip.warn { background: #fffbeb; border-left-color: #f59e0b; color: #92400e; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; align-items: center; }
     button { padding: 9px 16px; border: 0; border-radius: 8px; background: #2563eb;
              color: #fff; font-size: .92rem; font-weight: 600; cursor: pointer; }
     button:hover { background: #1d4ed8; }
     button.ghost { background: #eef2f7; color: #334155; }
     button.ghost:hover { background: #e2e8f0; }
+    button.danger { background: #fef2f2; color: #b91c1c; }
+    button.danger:hover { background: #fee2e2; }
     textarea { width: 100%; padding: 10px 12px; border: 1px solid #dbe2ea; border-radius: 8px;
                font-size: .9rem; font-family: Consolas, "Microsoft YaHei", monospace; line-height: 1.6; }
     #paste { min-height: 110px; }
-    #output { min-height: 300px; background: #f8fafc; }
+    #output { min-height: 220px; background: #f8fafc; }
     table { border-collapse: collapse; width: 100%; font-size: .92rem; }
     th, td { padding: 7px 8px; border-bottom: 1px solid #eef2f7; text-align: left; }
     th { background: #f8fafc; color: #334155; font-weight: 700; }
-    td.idx { width: 42px; color: #6b7280; }
-    td.img { width: 180px; }
+    td.idx { width: 52px; color: #6b7280; }
     td input { width: 100%; padding: 8px 9px; border: 1px solid #dbe2ea;
                border-radius: 7px; font-size: .92rem; font-family: inherit; }
     .msg { min-height: 20px; color: #b45309; font-size: .88rem; margin-top: 8px; }
     .msg.ok { color: #15803d; }
+    select { padding: 9px 11px; border: 1px solid #dbe2ea; border-radius: 8px; font-size: .92rem;
+             font-family: inherit; background: #fff; color: #1f2937; font-weight: 600; }
+    .count { font-size: .88rem; color: #6b7280; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>词语录入工具 / Strumento parole</h1>
-    <p class="sub">填 16 个训练词（含意大利语翻译）→ 生成代码 → 粘贴到 config.js。不用手写代码。</p>
+    <p class="sub">填词表（词数不限）→ 生成代码 → 粘贴到 config.js。不用手写代码。</p>
 
     <div class="card">
-      <h2>先分清两种「词语」/ Due tipi di parole</h2>
+      <h2>先分清几份「词表」/ Tipi di elenco</h2>
       <div class="tip">
-        <b>① 训练用的 16 个词：</b>就在这个工具里填，每个词要填<b>中文词语、拼音、意大利语翻译</b>三项。
-        <b>不需要配图片。</b>学生在词语页看到中文、拼音、意大利语后，自己去 Toneviz 词表切换到这个词。<br>
-        <b>② 前测 / 后测的词：</b>不在这里填。把要读的全部词做成<b>一张图片</b>，
-        放进 <code>assets/words/</code>，覆盖 <code>pre-words.png</code> 和 <code>post-words.png</code>，
-        学生按顺序读完、录一次即可。<br>
-        <b>③ 词序：</b>你在这里填的是「原始词表」。学生实际看到的先后顺序由链接里的
-        <code>?order=N</code> 决定，不取决于你填的先后。
+        <b>① 训练词表 <code>words</code>：</b>正式训练用，词数不限（16 个、20 个都行），每个词填<b>中文、拼音、意大利语</b>三项。
+        学生在词语页看到这三行，自己去 Toneviz 词表切换。<br>
+        <b>② 前测 / 后测词表：</b>现在是<b>网页文字表格</b>，中文不会再变成方块。
+        这两份留空就自动用训练词表；想单独指定，就在上面的「要生成哪一份」里选 <code>preTestWords</code> / <code>postTestWords</code> 分别生成。<br>
+        <b>③ 测试词表 <code>testWords</code>：</b>小规模试跑用，网址加 <code>?set=test</code> 才生效，不影响正式训练。<br>
+        <b>④ 词序：</b>你填的是「原始词表」。学生看到的先后由链接里的 <code>?order=N</code> 决定，不取决于你填的先后。
       </div>
     </div>
 
     <div class="card">
       <h2>方式一：批量粘贴（最快）/ Incolla in blocco</h2>
-      <textarea id="paste" placeholder="每行一个词，用逗号隔开：词语, 拼音, 意大利语翻译&#10;例如：&#10;你好, nǐ hǎo, Ciao&#10;谢谢, xièxie, Grazie&#10;学生, xuésheng, Studente&#10;&#10;翻译里有逗号也没关系，第三项之后的内容会全部算作翻译。"></textarea>
+      <textarea id="paste" placeholder="每行一个词，用逗号隔开：词语, 拼音, 意大利语翻译&#10;每行一个词，行数就是词数，不限行数&#10;例如：&#10;你好, nǐ hǎo, Ciao&#10;谢谢, xièxie, Grazie&#10;学生, xuésheng, Studente&#10;&#10;翻译里有逗号也没关系，第三项之后的内容会全部算作翻译。"></textarea>
       <div class="btns">
         <button type="button" id="btnPaste">填入下方表格 / Compila tabella</button>
-        <button type="button" class="ghost" id="btnLoad">读取 config.js 里现有的词 / Carica esistenti</button>
       </div>
       <div class="msg" id="pasteMsg"></div>
     </div>
 
     <div class="card">
       <h2>方式二：直接填表 / Compila la tabella</h2>
+      <div class="btns">
+        <label class="count" for="target">要生成哪一份：</label>
+        <select id="target">
+          <option value="words">训练词表 words（正式训练）</option>
+          <option value="testWords">测试词表 testWords（?set=test）</option>
+          <option value="preTestWords">前测词表 preTestWords</option>
+          <option value="postTestWords">后测词表 postTestWords</option>
+        </select>
+        <button type="button" class="ghost" id="btnLoad">读取 config.js 里这份词表 / Carica</button>
+      </div>
       <table>
         <thead>
-          <tr><th>序号</th><th>中文词语</th><th>拼音（可留空）</th><th>意大利语翻译</th></tr>
+          <tr><th>序号</th><th>中文词语</th><th>拼音（可留空）</th><th>意大利语翻译</th><th></th></tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
       <div class="btns">
+        <button type="button" class="ghost" id="btnAddRow">＋ 增加一行 / Aggiungi</button>
+        <button type="button" class="ghost" id="btnDelRow">－ 删除最后一行 / Rimuovi</button>
+        <span class="count" id="rowCount"></span>
+      </div>
+      <div class="btns">
         <button type="button" id="btnGen">生成 config.js 代码 / Genera codice</button>
-        <button type="button" class="ghost" id="btnClear">清空 / Pulisci</button>
+        <button type="button" class="ghost danger" id="btnClear">清空 / Pulisci</button>
       </div>
       <div class="msg" id="tableMsg"></div>
     </div>
@@ -84,10 +102,9 @@
     <div class="card">
       <h2>生成的代码 / Codice generato</h2>
       <div class="tip" style="margin-bottom:10px">
-        打开 <code>js/config.js</code>，找到 <code>words: [</code> 那一段，
-        用下面这段<b>整段替换</b>原来的 <code>words: [...]</code>（只替换从 <code>words: [</code> 到 <code>]</code> 那一段，
+        打开 <code>js/config.js</code>，找到对应的那一段（例如 <code>words: [</code>），
+        用下面这段<b>整段替换</b>原来的数组（只替换从 <code>words: [</code> 到 <code>],</code> 那一段，
         <b>不要</b>把前面的 <code>words:</code> 再写一遍）。保存后重新传到 GitHub。
-        学生端会在「当前练习词语」页和四轮跟读页看到中文、拼音、意大利语三行。
       </div>
       <textarea id="output" spellcheck="false" readonly></textarea>
       <div class="btns">
@@ -100,22 +117,38 @@
   <script src="js/config.js"></script>
   <script>
     const $ = function (id) { return document.getElementById(id); };
-    const N = 16;
 
-    function pad2(n) { return String(n).padStart(2, '0'); }
+    /* 表格当前的数据（数组长度 = 词数） */
+    let rows = [];
 
-    function buildTable(rows) {
+    function emptyRow() { return { text: '', pinyin: '', it: '' }; }
+
+    function updateCount() {
+      $('rowCount').textContent = '共 ' + rows.length + ' 个词';
+    }
+
+    function buildTable(data) {
+      rows = (data || []).map(function (r) {
+        return { text: r.text || '', pinyin: r.pinyin || '', it: r.it || '' };
+      });
+      if (!rows.length) { for (let i = 0; i < 16; i++) rows.push(emptyRow()); }
+      paint();
+    }
+
+    function paint() {
       let html = '';
-      for (let i = 0; i < N; i++) {
-        const r = rows && rows[i] ? rows[i] : { text: '', pinyin: '', it: '' };
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
         html += '<tr>' +
           '<td class="idx">' + (i + 1) + '</td>' +
-          '<td><input type="text" data-row="' + i + '" data-col="text" value="' + esc(r.text || '') + '" placeholder="中文词语"></td>' +
-          '<td><input type="text" data-row="' + i + '" data-col="pinyin" value="' + esc(r.pinyin || '') + '" placeholder="拼音"></td>' +
-          '<td><input type="text" data-row="' + i + '" data-col="it" value="' + esc(r.it || '') + '" placeholder="意大利语翻译"></td>' +
+          '<td><input type="text" data-row="' + i + '" data-col="text" value="' + esc(r.text) + '" placeholder="中文词语"></td>' +
+          '<td><input type="text" data-row="' + i + '" data-col="pinyin" value="' + esc(r.pinyin) + '" placeholder="拼音"></td>' +
+          '<td><input type="text" data-row="' + i + '" data-col="it" value="' + esc(r.it) + '" placeholder="意大利语翻译"></td>' +
+          '<td></td>' +
           '</tr>';
       }
       $('tbody').innerHTML = html;
+      updateCount();
     }
 
     function esc(s) {
@@ -128,78 +161,100 @@
       $(id).textContent = text || '';
       $(id).className = 'msg' + (ok ? ' ok' : '');
     }
-    function readRows() {
+
+    /* 从输入框读回数据（词数 = 当前行数） */
+    function syncFromInputs() {
       const inputs = $('tbody').querySelectorAll('input');
-      const rows = [];
-      for (let i = 0; i < N; i++) rows.push({ text: '', pinyin: '', it: '' });
       inputs.forEach(function (inp) {
         const i = Number(inp.dataset.row), col = inp.dataset.col;
-        rows[i][col] = inp.value.trim();
+        if (rows[i]) rows[i][col] = inp.value.trim();
       });
-      return rows;
     }
 
     /* 批量粘贴：每行 "中文词语, 拼音, 意大利语翻译"。
-       第三项之后的内容全部并入翻译，避免翻译里的逗号被切开。 */
+       第三项之后的内容全部并入翻译，避免翻译里的逗号被切开。行数 = 词数。 */
     $('btnPaste').addEventListener('click', function () {
       const lines = $('paste').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
       if (!lines.length) { setMsg('pasteMsg', '请先粘贴词表', false); return; }
-      const rows = [];
-      for (let i = 0; i < N; i++) {
-        const line = lines[i] || '';
+      const data = lines.map(function (line) {
         const tabbed = line.indexOf('\t') >= 0;
         const parts = line.split(tabbed ? /\t/ : /[,，]/);
-        rows.push({
+        return {
           text: (parts[0] || '').trim(),
           pinyin: (parts[1] || '').trim(),
           it: parts.slice(2).map(function (x) { return x.trim(); }).join(tabbed ? '\t' : ', ').trim()
-        });
-      }
-      buildTable(rows);
-      setMsg('pasteMsg', '已填入 ' + Math.min(lines.length, N) + ' 个词，请核对后点「生成代码」。', lines.length >= N);
+        };
+      });
+      buildTable(data);
+      setMsg('pasteMsg', '已填入 ' + data.length + ' 个词，请核对后点「生成代码」。', true);
     });
 
-    /* 从 config.js 读取现有词 */
+    /* 从 config.js 读取当前选中的那份词表 */
     $('btnLoad').addEventListener('click', function () {
+      const key = $('target').value;
       try {
-        const src = (typeof CONFIG !== 'undefined' && CONFIG.words) ? CONFIG.words : [];
-        if (!src.length) { setMsg('pasteMsg', 'config.js 里没有读到词', false); return; }
+        const src = (typeof CONFIG !== 'undefined' && Array.isArray(CONFIG[key])) ? CONFIG[key] : [];
+        if (!src.length) {
+          setMsg('tableMsg', 'config.js 里 ' + key + ' 是空的（留空表示自动用训练词表）。', false);
+          return;
+        }
         buildTable(src);
         const noIt = src.filter(function (w) { return !w.it; }).length;
-        setMsg('pasteMsg', '已读取 ' + src.length + ' 个词。' + (noIt ? '其中 ' + noIt + ' 个词还没有意大利语翻译，请补上。' : ''), noIt === 0);
+        setMsg('tableMsg', '已读取 ' + src.length + ' 个词。' + (noIt ? '其中 ' + noIt + ' 个还没有意大利语翻译。' : ''), noIt === 0);
       } catch (e) {
-        setMsg('pasteMsg', '读取失败：' + e.message, false);
+        setMsg('tableMsg', '读取失败：' + e.message, false);
       }
+    });
+
+    $('btnAddRow').addEventListener('click', function () {
+      syncFromInputs();
+      rows.push(emptyRow());
+      paint();
+      setMsg('tableMsg', '', true);
+    });
+
+    $('btnDelRow').addEventListener('click', function () {
+      syncFromInputs();
+      if (rows.length <= 1) { setMsg('tableMsg', '至少要保留一个词。', false); return; }
+      rows.pop();
+      paint();
+      setMsg('tableMsg', '', true);
     });
 
     $('btnClear').addEventListener('click', function () {
-      buildTable(null);
+      rows = [];
+      for (let i = 0; i < 16; i++) rows.push(emptyRow());
+      paint();
       $('output').value = '';
       setMsg('tableMsg', '', true);
     });
 
     $('btnGen').addEventListener('click', function () {
-      const rows = readRows();
-      const missing = rows.filter(function (r) { return !r.text; }).length;
-      const missingIt = rows.filter(function (r) { return !r.it; }).length;
+      syncFromInputs();
+      const key = $('target').value;
+      const fill = rows.filter(function (r) { return r.text || r.pinyin || r.it; });
+      if (!fill.length) { setMsg('tableMsg', '请先填词。', false); return; }
+
+      const missing = fill.filter(function (r) { return !r.text; }).length;
+      const missingIt = fill.filter(function (r) { return !r.it; }).length;
       const dup = {};
       let dupCount = 0;
-      rows.forEach(function (r) { if (r.text) { dup[r.text] = (dup[r.text] || 0) + 1; if (dup[r.text] > 1) dupCount++; } });
+      fill.forEach(function (r) { if (r.text) { dup[r.text] = (dup[r.text] || 0) + 1; if (dup[r.text] > 1) dupCount++; } });
+
       if (missing) { setMsg('tableMsg', '还有 ' + missing + ' 个中文词语没填，请补全。', false); return; }
       if (missingIt) { setMsg('tableMsg', '还有 ' + missingIt + ' 个词没填意大利语翻译，请补全。', false); return; }
       if (dupCount) { setMsg('tableMsg', '有重复词语，请检查（重复数 ' + dupCount + '）。', false); return; }
 
-      let code = '  words: [\n';
-      rows.forEach(function (r, i) {
-        const id = i + 1;
-        code += '    { id: ' + id + ',  text: ' + js(r.text) +
+      let code = '  ' + key + ': [\n';
+      fill.forEach(function (r, i) {
+        code += '    { id: ' + (i + 1) + ',  text: ' + js(r.text) +
                 ',  pinyin: ' + js(r.pinyin) +
                 ',  it: ' + js(r.it) + ' }' +
-                (i < N - 1 ? ',' : '') + '\n';
+                (i < fill.length - 1 ? ',' : '') + '\n';
       });
       code += '  ]';
       $('output').value = code;
-      setMsg('tableMsg', '已生成。复制后粘贴到 config.js 替换原来的 words 数组。', true);
+      setMsg('tableMsg', '已生成 ' + fill.length + ' 个词（' + key + '）。复制后替换 config.js 里对应的数组。', true);
     });
 
     $('btnCopy').addEventListener('click', function () {
