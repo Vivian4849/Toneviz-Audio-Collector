@@ -18,6 +18,10 @@ const FRAMEWORK = {
   autoStartRound: true,        // 语音播完自动开始倒计时
   useTTS: true,                // 无真人语音时用浏览器朗读双语指导语
   link: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
+  // 测试链接（4 词示范，order=TEST）用另一套 Toneviz 链接；其余 T1~T6 仍用上面的 link
+  linkBySession: {
+    TEST: 'https://app.tickwhale.com/h5/toneviz/?id=ds6uoc8rm3q4'
+  },
   email: 'xiangling.jiang01@unipa.it',
   backendUrl: 'https://script.google.com/macros/s/AKfycbwqPA51p2TkP1Fb07oynBLEOUawOrCHvzT7CClqaQ70O0gXbxdOjzyFXMOQiXI-Zzak/exec',
 
@@ -192,6 +196,7 @@ const FRAMEWORK = {
     },
     image: {
       qr: 'qr/qr.png',
+      qrBySession: { TEST: 'qr/qr-test.png' },   // 测试链接专用二维码
       roundCurves: ['curves/round1.png','curves/round2.png','curves/round3.png','curves/round4.png'],
       words: []                                                  // 词语页已改为纯文字，不再用图
     }

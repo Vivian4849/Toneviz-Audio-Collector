@@ -446,9 +446,13 @@
     }
 
     else if (sc.type === 'qr') {
+      // 测试链接（order=TEST）用专用二维码与链接，其余训练链接保持原样
+      const sess = String(ORDER_ID || profile.session || '').toUpperCase();
+      const qrImg = (FRAMEWORK.ASSETS.image.qrBySession || {})[sess] || IMG.qr;
+      const qrLink = (FRAMEWORK.linkBySession || {})[sess] || FRAMEWORK.link;
       scene.innerHTML = '<div class="qr-wrap">' +
-        mediaHtml(IMG.qr, SL.qr, '建议：方形 PNG，白底黑码 / PNG quadrato, fondo bianco') +
-        '<div class="qr-link">' + FRAMEWORK.link + '</div>' +
+        mediaHtml(qrImg, SL.qr, '建议：方形 PNG，白底黑码 / PNG quadrato, fondo bianco') +
+        '<div class="qr-link">' + qrLink + '</div>' +
         '<div class="qr-voice">' + (FRAMEWORK.voiceLabel[voiceFor()] || '') + '</div></div>';
       addBtn(L.btn.next);
     }
