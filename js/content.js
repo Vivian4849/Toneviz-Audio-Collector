@@ -19,6 +19,7 @@ const FRAMEWORK = {
   useTTS: true,                // 无真人语音时用浏览器朗读双语指导语
   link: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
   email: 'xiangling.jiang01@unipa.it',
+  backendUrl: 'https://script.google.com/macros/s/AKfycbwqPA51p2TkP1Fb07oynBLEOUawOrCHvzT7CClqaQ70O0gXbxdOjzyFXMOQiXI-Zzak/exec',
 
   /* ---------- 词表 ---------- */
   // pinyin：无调拼音，用于前测/后测词表；pinyinTone：带调拼音，用于练习词语页

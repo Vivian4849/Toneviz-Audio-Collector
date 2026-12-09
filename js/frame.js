@@ -23,6 +23,12 @@
   })();
   const L = FRAMEWORK.LABEL;
   const ORDER_ID = qs.get('order') || qs.get('session') || '';
+  const BE = window.FRAMEWORK_BACKEND || null;
+
+  /* 后台日志：所有写操作都吞掉错误，绝不阻断学生流程 */
+  function logEvent(event, detail) {
+    if (BE && BE.enabled) BE.log(event, detail);
+  }
 
   let words = [], sequence = [], current = -1;
   let timerId = null, renderToken = 0;
@@ -282,6 +288,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
+    logEvent('下载录屏视频', videoFilename());
   }
 
   /* ---------- 倒计时 ---------- */
@@ -329,9 +336,28 @@
   }
 
   /* ---------- 渲染 ---------- */
+  /* 场景 → 后台事件名 */
+  const SCENE_EVENT = {
+    pre: '前测词表', qr: '进入Toneviz', word: '词语讲解',
+    startTrain: '开始训练', trainDone: '训练完成', post: '后测词表', end: '全部结束'
+  };
+
   function render(sc) {
     const token = ++renderToken;
     const scene = $('scene'), actions = $('actions'), bottom = $('bottom');
+
+    /* 后台埋点：每个场景进入都记录（倒计时轮次自动流转也覆盖） */
+    let ev = SCENE_EVENT[sc.type];
+    let detail = '';
+    if (sc.type === 'word') detail = '第 ' + (sc.wi + 1) + ' 词：' + sc.word.text;
+    else if (/^round[1-4]$/.test(sc.type)) {
+      ev = '第' + sc.round + '轮练习';
+      detail = '第 ' + (sc.wi + 1) + ' 词：' + sc.word.text;
+    } else if (sc.type === 'next') {
+      ev = sc.last ? '最后一个词完成' : '下一个词';
+    }
+    if (ev) logEvent(ev, detail);
+
     scene.innerHTML = '';
     actions.innerHTML = '';
     clearTimer();
@@ -392,6 +418,12 @@
           if (field.required && !profile[field.key]) ok = false;
         });
         if (!ok) { $('pfError').hidden = false; return; }
+        if (BE) {
+          BE.initSession(profile, profile.session || ORDER_ID,
+            words.map(function (w) { return w.text; }).join(' / '));
+        }
+        logEvent('进入系统', '姓名 ' + profile.name + ' / 组别 ' + profile.group +
+          ' / 次数 ' + (profile.session || ORDER_ID) + ' / 词序 ' + ORDER_ID);
         next();
       });
     }
@@ -497,6 +529,10 @@
         clearTimer();
         this.disabled = true;
         this.textContent = L.btn.checked;
+        const detail = '词序 ' + ORDER_ID + ' / 录像 ' + (rec.url ? ('已录制 ' + videoFilename()) : '未录制') +
+          ' / 下载 ' + (rec.url ? '是' : '否');
+        if (BE) BE.checkin(detail);
+        else logEvent('完成打卡', detail);
       });
     }
 
@@ -579,7 +615,8 @@
       session: function () { return profile.session || ORDER_ID || ''; },
       recording: function () { return !!(rec.recorder && rec.recorder.state === 'recording'); },
       hasVideo: function () { return !!rec.url; },
-      videoName: function () { return videoFilename(); }
+      videoName: function () { return videoFilename(); },
+      backend: function () { return BE ? BE.status() : null; }
     };
   }
 
