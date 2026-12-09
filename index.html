@@ -1,234 +1,52 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>汉语声调训练系统 / Sistema di addestramento dei toni cinesi</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Toneviz 训练流程 · 16:9 框架</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/frame.css">
 </head>
 <body>
-  <div class="app">
-    <!-- 预览模式专用：横幅 + 快速跳页导航（正式版不显示） -->
-    <div class="preview-bar" id="previewBar" style="display:none">
-      <strong data-i18n="pv_banner"></strong>
-      <span data-i18n="pv_bannerHint"></span>
-    </div>
-    <nav class="preview-nav" id="previewNav" style="display:none" aria-label="预览快速跳页"></nav>
 
-    <header class="app-header">
-      <div class="header-top">
-        <div>
-          <h1 id="appTitle" data-i18n="appTitle"></h1>
-          <p class="subtitle" id="appSubtitle" data-i18n="appSubtitle"></p>
-        </div>
-      </div>
-      <div class="progress-wrap">
-        <div class="progress-label"><span id="progressText"></span></div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-      </div>
+<div id="stage">
+  <div id="frame">
+    <header id="topbar">
+      <span id="sceneLabel"></span>
+      <span class="top-right">
+        <span id="recStatus" class="rec-status" hidden>
+          <span class="rec-dot"></span><span id="recText"></span>
+          <video id="recPreview" muted playsinline autoplay></video>
+        </span>
+        <span id="progress"></span>
+      </span>
     </header>
 
-    <main class="app-main">
+    <main id="scene"></main>
 
-      <!-- ========== 页面 1：进入前说明 + 语音提示 + 摄像头授权 ========== -->
-      <section class="page active" id="introPage">
-        <h2 data-i18n="intro_title"></h2>
-        <div class="center-stack">
-          <p class="lead" data-i18n="intro_hint1"></p>
-          <p class="lead" data-i18n="intro_hint2"></p>
-          <div class="audio-box" id="entryAudioBox" style="display:none">
-            <div class="audio-label" data-i18n="intro_audioLabel"></div>
-            <audio id="entryAudio" controls preload="none"></audio>
-          </div>
-          <div class="camera-box">
-            <div class="camera-status" id="cameraStatus" data-i18n="intro_cameraIdle"></div>
-            <div class="btn-row center">
-              <button type="button" class="btn btn-primary big" id="btnBegin"></button>
-              <button type="button" class="btn btn-secondary" id="btnRetryCamera" style="display:none"></button>
-              <button type="button" class="btn" id="btnSkipCamera" style="display:none"></button>
-            </div>
-            <p class="hint" data-i18n="intro_cameraNote"></p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========== 页面 2：个人信息 ========== -->
-      <section class="page" id="page1">
-        <h2 data-i18n="p1_title"></h2>
-        <p class="lead" data-i18n="p1_subtitle"></p>
-        <div class="order-chip" id="orderChip"></div>
-        <div class="form-grid">
-          <div class="form-row">
-            <label for="fName"><span data-i18n="p1_name"></span> <span class="req">*</span></label>
-            <input type="text" id="fName" autocomplete="name" placeholder="">
-          </div>
-          <div class="form-row">
-            <label for="fDate"><span data-i18n="p1_date"></span> <span class="req">*</span></label>
-            <input type="date" id="fDate">
-          </div>
-          <div class="form-row">
-            <label for="fGroup"><span data-i18n="p1_group"></span> <span class="req">*</span></label>
-            <input type="text" id="fGroup" placeholder="">
-          </div>
-        </div>
-        <p class="msg" id="p1Msg"></p>
-      </section>
-
-      <!-- ========== 页面 3 / 10：前后测词表（系统内不录音，学生用手机录） ========== -->
-      <section class="page page-record fitpage" id="testPage">
-        <h2 id="testTitle"></h2>
-        <p class="lead" data-i18n="p2_hint"></p>
-
-        <div class="word-table" id="wordTable"></div>
-
-        <div class="fn-box">
-          <div class="fn-label" data-i18n="p2_fileLabel"></div>
-          <div class="fn-row">
-            <code class="fn-value" id="fileNameValue"></code>
-            <button type="button" class="btn btn-secondary" id="btnCopyFileName"></button>
-          </div>
-          <div class="fn-msg" id="fnMsg"></div>
-        </div>
-        <p class="hint" data-i18n="p2_sendHint"></p>
-      </section>
-
-      <!-- ========== 页面 4：第一步 二维码 ========== -->
-      <section class="page fitpage" id="page3">
-        <h2 data-i18n="p3_title"></h2>
-        <div class="center-stack">
-          <img class="qr-image" id="qrImage" alt="">
-          <p class="lead" data-i18n="p3_hint1"></p>
-          <p class="lead" data-i18n="p3_hint2"></p>
-        </div>
-      </section>
-
-      <!-- ========== 页面 5：第二步 试听 ========== -->
-      <section class="page fitpage" id="page4">
-        <h2 data-i18n="p4_title"></h2>
-        <div class="hint-images">
-          <img class="hint-image" id="listenImage" alt="">
-        </div>
-        <div class="center-stack">
-          <p class="lead" data-i18n="p4_hint"></p>
-          <div class="btn-row center">
-            <button type="button" class="btn btn-primary" id="btnStartListen"></button>
-            <button type="button" class="btn btn-secondary" id="btnListenDone" style="display:none"></button>
-          </div>
-          <p class="hint" id="listenStatus"></p>
-        </div>
-      </section>
-
-      <!-- ========== 页面 6：跟读提示（不标序号） ========== -->
-      <section class="page fitpage" id="page5">
-        <h2 data-i18n="p5_shadowTitle"></h2>
-        <div class="hint-images">
-          <img class="hint-image" id="shadowImage" alt="">
-        </div>
-        <div class="center-stack">
-          <p class="lead" data-i18n="p5_shadowHint"></p>
-        </div>
-      </section>
-
-      <!-- ========== 页面 7：当前练习词语（每个词开始时显示一次） ========== -->
-      <section class="page" id="wordPage">
-        <h2 data-i18n="word_title"></h2>
-        <div class="step-meta">
-          <span id="wordProgress"></span>
-        </div>
-        <div class="word-info" id="wordInfo">
-          <div class="word-cn" id="wordInfoText"></div>
-          <div class="word-py" id="wordInfoPinyin"></div>
-          <div class="word-it" id="wordInfoIt"></div>
-        </div>
-        <div class="center-stack">
-          <p class="lead" data-i18n="word_hint"></p>
-          <div class="btn-row center">
-            <button type="button" class="btn btn-primary" id="btnStartTraining"></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========== 页面 8：四轮操作（4-1 ~ 4-4） ========== -->
-      <section class="page fitpage" id="stepPage">
-        <h2 data-i18n="p7_title"></h2>
-        <div class="step-meta">
-          <span id="stepWordProgress"></span>
-          <span id="stepRoundProgress"></span>
-        </div>
-        <div class="word-info word-info-compact" id="stepWordInfo">
-          <span class="word-cn" id="stepInfoText"></span>
-          <span class="word-py" id="stepInfoPinyin"></span>
-          <span class="word-it" id="stepInfoIt"></span>
-        </div>
-        <!-- 跟读语音提示预留位：CONFIG.followAudio 填了才显示 -->
-        <div class="audio-box follow-audio-box" id="followAudioBox" style="display:none">
-          <div class="audio-label" data-i18n="p7_audioLabel"></div>
-          <audio id="followAudio" controls preload="none"></audio>
-        </div>
-        <div class="step-image-wrap">
-          <img class="step-image" id="stepImage" alt="">
-        </div>
-        <div class="btn-row center">
-          <button type="button" class="btn btn-primary" id="btnNextRound"></button>
-          <button type="button" class="btn btn-secondary" id="btnNextWordStep"></button>
-        </div>
-        <!-- 预览专用 -->
-        <div class="preview-step-tools" id="previewStepTools" style="display:none">
-          <button type="button" class="btn" id="btnPreviewFinishAll"></button>
-          <span class="preview-step-done" id="previewStepDone" style="display:none" data-i18n="pv_stepDone"></span>
-        </div>
-      </section>
-
-      <!-- ========== 页面 9：训练结束 ========== -->
-      <section class="page" id="page8">
-        <h2 data-i18n="p8_trainTitle"></h2>
-        <div class="center-stack">
-          <p class="lead" data-i18n="p8_trainHint1"></p>
-          <p class="lead" data-i18n="p8_trainHint2"></p>
-        </div>
-      </section>
-
-      <!-- ========== 页面 11：全部结束（完成打卡） ========== -->
-      <section class="page" id="page10">
-        <h2 data-i18n="p10_title"></h2>
-        <div class="center-stack">
-          <p class="lead" data-i18n="p10_hint1"></p>
-          <p class="lead" data-i18n="p10_hint2"></p>
-          <div class="summary-box" id="summaryBox"></div>
-        </div>
-      </section>
-
-    </main>
-
-    <footer class="app-footer">
-      <div class="msg" id="globalMsg"></div>
-      <button type="button" class="btn btn-next" id="btnGlobalNext"></button>
+    <footer id="bottom">
+      <div id="scriptText"></div>
+      <div id="audioTag"></div>
+      <div id="actions"></div>
     </footer>
-  </div>
 
-  <!-- ========== 结束后的邮件提示对话框 ========== -->
-  <div class="modal-mask" id="finishModal" style="display:none">
-    <div class="modal-card">
-      <h2 data-i18n="modal_title"></h2>
-      <p class="lead" id="modal_hint1" data-i18n="modal_hint1"></p>
-      <div class="modal-files" id="modalFiles"></div>
-      <div class="modal-email" id="modalEmail"></div>
-      <div class="btn-row center">
-        <button type="button" class="btn btn-primary" id="btnMailTo" data-i18n="modal_mailto"></button>
-        <button type="button" class="btn" id="btnDownloadVideo" data-i18n="modal_download"></button>
-        <button type="button" class="btn" id="btnCopyEmail" data-i18n="modal_copy"></button>
-        <button type="button" class="btn" id="btnCloseModal" data-i18n="modal_close"></button>
-      </div>
-      <p class="hint" id="modalMsg"></p>
-    </div>
+    <div id="timerBadge" hidden>15</div>
   </div>
+</div>
 
-  <script src="js/config.js"></script>
-  <script src="js/order.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/backend.js"></script>
-  <script src="js/videorecorder.js"></script>
-  <script src="js/monitor.js"></script>
-  <script src="js/app.js"></script>
+<!-- 启动遮罩：首次点击用于解锁浏览器语音自动播放 -->
+<div id="startMask">
+  <div class="start-card">
+    <h1 id="startTitle"></h1>
+    <p><span id="startHint"></span><br><small id="startSub"></small></p>
+    <button type="button" id="btnStart"></button>
+  </div>
+</div>
+
+<!-- 预览跳页条：网址加 ?preview=1 显示，?t=3 可把倒计时缩到 3 秒 -->
+<div id="debugBar" hidden></div>
+
+<script src="js/content.js"></script>
+<script src="js/frame.js"></script>
 </body>
 </html>

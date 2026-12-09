@@ -1,0 +1,224 @@
+/* ============================================================
+ * Toneviz 新版框架 · 内容配置（测试语料示范系统）
+ * ============================================================
+ * 1. ASSETS 填素材文件名（相对 assets/）；留空 = 占位框
+ * 2. SCRIPT 是双语配音稿：zh 中文 / it 意大利语
+ * 3. LABEL 是所有界面文字：按钮、标题、提示，全部中意双语
+ * 4. useTTS=true 时，没有真人语音的页面用浏览器语音合成朗读双语稿
+ *    （正式录音到位后，填 ASSETS.audio 路径即自动优先用真人语音）
+ * 5. 默认 ?set=test 为 4 词示范；?set=main 切到 16 词正式版
+ * 6. pinyin = 不带声调（前测/后测词表）；pinyinTone = 带声调（练习词语页）
+ * 7. 示范音男女声：由链接号 order 决定，1/3/5 女声、2/4/6 男声
+ * ============================================================ */
+
+const FRAMEWORK = {
+  /* ---------- 基本设置 ---------- */
+  set: 'test',
+  countSeconds: 15,
+  autoStartRound: true,        // 语音播完自动开始倒计时
+  useTTS: true,                // 无真人语音时用浏览器朗读双语指导语
+  link: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
+  email: 'xiangling.jiang01@unipa.it',
+
+  /* ---------- 词表 ---------- */
+  // pinyin：无调拼音，用于前测/后测词表；pinyinTone：带调拼音，用于练习词语页
+  testWords: [
+    { id: 1, text: '妈妈', pinyin: 'ma ma',   pinyinTone: 'mā ma',  it: 'mamma' },
+    { id: 2, text: '骑马', pinyin: 'qi ma',   pinyinTone: 'qí mǎ',  it: 'cavalcare un cavallo' },
+    { id: 3, text: '马慢', pinyin: 'ma man',  pinyinTone: 'mǎ màn', it: 'il cavallo è lento' },
+    { id: 4, text: '骂马', pinyin: 'ma ma',   pinyinTone: 'mà mǎ',  it: 'sgridare il cavallo' }
+  ],
+  mainWords: [
+    { id: 1,  text: '飞机',  pinyin: 'fei ji',    pinyinTone: 'fēi jī',    it: 'aereo' },
+    { id: 2,  text: '中国',  pinyin: 'zhong guo', pinyinTone: 'zhōng guó', it: 'Cina' },
+    { id: 3,  text: '中午',  pinyin: 'zhong wu',  pinyinTone: 'zhōng wǔ',  it: 'mezzogiorno' },
+    { id: 4,  text: '医院',  pinyin: 'yi yuan',   pinyinTone: 'yī yuàn',   it: 'ospedale' },
+    { id: 5,  text: '明天',  pinyin: 'ming tian', pinyinTone: 'míng tiān', it: 'domani' },
+    { id: 6,  text: '同学',  pinyin: 'tong xue',  pinyinTone: 'tóng xué',  it: 'compagno di classe' },
+    { id: 7,  text: '苹果',  pinyin: 'ping guo',  pinyinTone: 'píng guǒ',  it: 'mela' },
+    { id: 8,  text: '学校',  pinyin: 'xue xiao',  pinyinTone: 'xué xiào',  it: 'scuola' },
+    { id: 9,  text: '老师',  pinyin: 'lao shi',   pinyinTone: 'lǎo shī',   it: 'insegnante' },
+    { id: 10, text: '女儿',  pinyin: 'nü er',     pinyinTone: 'nǚ ér',     it: 'figlia' },
+    { id: 11, text: '水果',  pinyin: 'shui guo',  pinyinTone: 'shuǐ guǒ',  it: 'frutta' },
+    { id: 12, text: '米饭',  pinyin: 'mi fan',    pinyinTone: 'mǐ fàn',    it: 'riso' },
+    { id: 13, text: '睡衣',  pinyin: 'shui yi',   pinyinTone: 'shuì yī',   it: 'pigiama' },
+    { id: 14, text: '大人',  pinyin: 'da ren',    pinyinTone: 'dà ren',    it: 'adulto' },
+    { id: 15, text: '电脑',  pinyin: 'dian nao',  pinyinTone: 'diàn nǎo',  it: 'computer' },
+    { id: 16, text: '电视',  pinyin: 'dian shi',  pinyinTone: 'diàn shì',  it: 'televisione' }
+  ],
+  preWords: [],
+  postWords: [],
+
+  /* ---------- 示范音男女声：按链接号自动切换 ---------- */
+  voiceBySession: {
+    T1: 'female', T2: 'male', T3: 'female',
+    T4: 'male',   T5: 'female', T6: 'male', TEST: 'female'
+  },
+  voiceLabel: {
+    female: '女声示范音 / Voce modello femminile',
+    male:   '男声示范音 / Voce modello maschile'
+  },
+
+  /* ---------- 文件名规则（{姓名}{组别}{次数} 由信息页自动替换） ---------- */
+  fileRule: {
+    pre:   '{姓名}_{组别}_{次数}_Pre',
+    post:  '{姓名}_{组别}_{次数}_Post',
+    video: '{组别}_{姓名}_{次数}_录屏_{日期}'
+  },
+
+  /* ---------- 个人信息页 ---------- */
+  profile: {
+    title: '请填写个人信息 / Compila i dati personali',
+    hint:  '填写完成后点击下一步，进入前测词语朗读 / Dopo aver compilato, clicca “Avanti” per entrare nel pre-test',
+    fields: [
+      { key: 'name',    label: '姓名 / Nome',        type: 'text',   required: true, placeholder: '请输入姓名 / Inserisci il nome' },
+      { key: 'group',   label: '组别 / Gruppo',      type: 'select', required: true,
+        options: [
+          { value: 'A组', label: 'A组 / Gruppo A' },
+          { value: 'B组', label: 'B组 / Gruppo B' }
+        ] },
+      { key: 'session', label: '训练次数 / Sessione', type: 'select', required: true,
+        options: ['T1','T2','T3','T4','T5','T6','TEST'] }
+    ],
+    error: '请完整填写姓名、组别和训练次数 / Compila nome, gruppo e sessione'
+  },
+
+  /* ---------- 双语指导语（页面显示 + 语音朗读） ---------- */
+  SCRIPT: {
+    pre: {
+      zh: '请大家朗读下面的词语，用手机自带录音设备进行录音，完成之后将录音文件按照要求命名并保存在手机上。',
+      it: 'Leggi ad alta voce le parole qui sotto e registra con il registratore del telefono. Al termine, rinomina il file secondo le indicazioni e salvalo sul telefono.'
+    },
+    qr: {
+      zh: '请大家扫描这个二维码，或者通过这个链接进入到 Toneviz 系统。',
+      it: 'Scansiona il codice QR oppure apri questo link per entrare nel sistema Toneviz.'
+    },
+    word: {
+      zh: '请大家进入 Toneviz 的词语列表，选择你看到的这个词，然后点击绿色的按钮播放四次示范读音。完成之后在这个在线系统中点击下一步按钮进入正式练习。',
+      it: 'Entra nell’elenco delle parole di Toneviz, seleziona la parola che vedi e clicca sul pulsante verde per ascoltare quattro volte la pronuncia modello. Al termine, clicca su “Avanti” in questo sistema online per iniziare l’esercizio.'
+    },
+    round1: { zh: '请开始第一轮练习。', it: 'Inizia il primo esercizio.' },
+    round2: { zh: '请开始第二轮练习。', it: 'Inizia il secondo esercizio.' },
+    round3: { zh: '请开始第三轮练习。', it: 'Inizia il terzo esercizio.' },
+    round4: { zh: '请开始第四轮练习。', it: 'Inizia il quarto esercizio.' },
+    next: {
+      zh: '本词练习结束，接下来请点击下一个词进行练习。',
+      it: 'Esercizio per questa parola concluso. Clicca su “Parola successiva” per continuare.'
+    },
+    trainDone: {
+      zh: '本次词语练习到此结束，请在这个在线系统中点击训练完成，进入下一步按钮。',
+      it: 'L’esercizio sulle parole è terminato. In questo sistema online, clicca sul pulsante “Completa allenamento, continua” per andare al passaggio successivo.'
+    },
+    post: {
+      zh: '请大家朗读下面的词语，用手机自带录音设备进行录音，完成之后将录音文件按照要求命名并保存在手机上。',
+      it: 'Leggi ad alta voce le parole qui sotto e registra con il registratore del telefono. Al termine, rinomina il file secondo le indicazioni e salvalo sul telefono.'
+    },
+    end: {
+      zh: '请点击页面的下载视频按钮，将录制好的视频按照规定重命名，然后发送到老师的邮箱，然后点击已完成打卡按钮。',
+      it: 'Clicca sul pulsante “Scarica video” nella pagina, rinomina il video registrato secondo le indicazioni e invialo all’indirizzo email dell’insegnante, poi clicca su “Check-in completato”.'
+    }
+  },
+
+  /* ---------- 界面文字：全部中意双语 ---------- */
+  LABEL: {
+    scene: {
+      profile:   '个人信息 / Dati personali',
+      pre:       '前测词语 / Parole pre-test',
+      qr:        '进入系统 / Entra nel sistema',
+      startTrain:'开始训练 / Inizia allenamento',
+      word:      '词语 {n}/{t} / Parola {n}/{t}',
+      round:     '第 {n} 轮 · {w} / Turno {n} · {w}',
+      next:      '下一个词 / Parola successiva',
+      trainDone: '训练结束 / Fine allenamento',
+      post:      '后测词语 / Parole post-test',
+      end:       '全部结束 / Fine'
+    },
+    btn: {
+      next:      '下一步 / Avanti',
+      submit:    '下一步 / Avanti',
+      start:     '开始训练 / Inizia allenamento',
+      startTrain:'开始训练 / Inizia allenamento',
+      nextWord:  '下一个词 / Parola successiva',
+      finishWord:'完成训练 / Completa allenamento',
+      trainDone: '完成训练，进入下一步 / Completa allenamento, continua',
+      checkin:   '完成打卡 / Check-in completato',
+      checked:   '✓ 已完成打卡，可以关闭系统 / ✓ Check-in completato, puoi chiudere il sistema',
+      downloadVideo: '下载视频 / Scarica video',
+      videoSaving:   '视频保存中… / Salvataggio video…'
+    },
+    rec: {
+      on:          '● 录制中 / Registrazione',
+      off:         '○ 未录制 / Nessuna registrazione',
+      starting:    '正在申请摄像头和麦克风权限… / Richiesta di autorizzazione a fotocamera e microfono…',
+      denied:      '未获得摄像头/麦克风权限，无法下载录屏 / Autorizzazione negata: registrazione non disponibile',
+      unsupported: '当前浏览器不支持录制 / Registrazione non supportata da questo browser',
+      ready:       '视频已录制完成，可以下载 / Video pronto, puoi scaricarlo'
+    },
+    fnLabel: {
+      pre:  '前测录音文件名（照此改名） / Nome file pre-test (rinomina così)',
+      post: '后测录音文件名（照此改名） / Nome file post-test (rinomina così)'
+    },
+    doneTitle: '训练到此结束 / Allenamento concluso',
+    doneSub:   '{n} 个词全部练习完成 / Tutte le {n} parole completate',
+    endTitle:  '本次训练到此全部结束 / Allenamento concluso',
+    endSub:    '请把下面三个文件重命名后发送到老师邮箱 / Rinomina i tre file qui sotto e inviali all’insegnante',
+    endFiles:  {
+      pre:   '前测录音 / Registrazione pre-test',
+      post:  '后测录音 / Registrazione post-test',
+      video: '系统录屏 / Registrazione schermo'
+    },
+    startTitle:'Toneviz 训练流程 / Flusso di allenamento Toneviz',
+    startHint: '请先点击下面的按钮进入系统 / Clicca il pulsante qui sotto per entrare',
+    startSub:  '（首次点击用于开启语音自动播放，并申请摄像头 / 麦克风权限）/(Il primo clic attiva l’audio e richiede l’autorizzazione a fotocamera e microfono)',
+    startBtn:  '进入系统 / Entra nel sistema',
+    audioOn:   '🔊 语音自动播放 / Riproduzione automatica',
+    audioTTS:  '🔊 浏览器语音朗读 / Voce del browser',
+    audioOff:  '🔇 语音待提供：'
+  },
+
+  /* ---------- 素材位（路径相对 assets/；留空=占位框） ---------- */
+  ASSETS: {
+    audio: {
+      pre: 'audio/pre.mp3', qr: 'audio/qr.mp3', word: 'audio/word.mp3',
+      round1: 'audio/round1.mp3', round2: 'audio/round2.mp3',
+      round3: 'audio/round3.mp3', round4: 'audio/round4.mp3',
+      next: 'audio/next.mp3', trainDone: 'audio/trainDone.mp3',
+      post: 'audio/post.mp3', end: 'audio/end.mp3'
+    },
+    demoAudio: {
+      female: '',   // T1 / T3 / T5 女声示范音
+      male:   ''    // T2 / T4 / T6 男声示范音
+    },
+    image: {
+      qr: 'qr/qr.png',
+      roundCurves: ['curves/round1.png','curves/round2.png','curves/round3.png','curves/round4.png'],
+      words: []                                                  // 词语页已改为纯文字，不再用图
+    }
+  },
+
+  /* ---------- 占位框说明 ---------- */
+  SLOT_LABEL: {
+    audio: {
+      pre: '语音 01｜前测指导语 / Istruzioni pre-test',
+      qr: '语音 02｜二维码指导语 / Istruzioni QR',
+      word: '语音 03｜词语页指导语 / Istruzioni parola',
+      round1: '语音 04｜第一轮 / Turno 1',
+      round2: '语音 05｜第二轮 / Turno 2',
+      round3: '语音 06｜第三轮 / Turno 3',
+      round4: '语音 07｜第四轮 / Turno 4',
+      next: '语音 08｜下一个词 / Parola successiva',
+      trainDone: '语音 09｜本次词语练习结束 / Fine esercizio sulle parole',
+      post: '语音 10｜后测指导语 / Istruzioni post-test',
+      end: '语音 11｜全部结束 / Fine'
+    },
+    demoAudio: {
+      female: '示范音 A｜女声（T1/T3/T5） / Modello femminile (T1/T3/T5)',
+      male:   '示范音 B｜男声（T2/T4/T6） / Modello maschile (T2/T4/T6)'
+    },
+    image: {
+      qr: '二维码图片 / Codice QR',
+      roundCurves: ['第 1 轮练习 / Esercizio turno 1','第 2 轮练习 / Esercizio turno 2','第 3 轮练习 / Esercizio turno 3','第 4 轮练习 / Esercizio turno 4'],
+      words: []
+    }
+  }
+};

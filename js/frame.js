@@ -1,0 +1,588 @@
+/* ============================================================
+ * Toneviz 新版框架 · 流程控制（测试语料示范系统）
+ * ------------------------------------------------------------
+ * 场景序列：
+ *   个人信息 → 前测 → 二维码 →
+ *   [词语(纯文字) → 开始训练确认(整屏只有按钮) → 第1轮(15s) → 第2轮(15s) → 第3轮(15s) → 第4轮(15s) → 下一个词] × N 词
+ *   → 训练结束 → 后测 → 全部结束
+ * 注：跟读说明页已按老师要求去掉，不出现在学生页面。
+ * 语音：真人录音优先；未提供的页面用浏览器语音合成朗读中意双语稿。
+ * 录制：点“进入系统”时申请摄像头+麦克风权限，全程 MediaRecorder 录制；
+ *       最后一页可下载视频（文件名按个人信息自动生成）。
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  const $ = function (id) { return document.getElementById(id); };
+  const qs = new URLSearchParams(location.search);
+  const PREVIEW = qs.get('preview') === '1';
+  const NO_TTS = qs.get('notts') === '1';
+  const COUNT = (function () {
+    const n = parseInt(qs.get('t'), 10);
+    return n > 0 ? n : FRAMEWORK.countSeconds;
+  })();
+  const L = FRAMEWORK.LABEL;
+  const ORDER_ID = qs.get('order') || qs.get('session') || '';
+
+  let words = [], sequence = [], current = -1;
+  let timerId = null, renderToken = 0;
+  const profile = { name: '', group: '', session: '' };
+  const audioPool = {};
+
+  /* ---------- 录制状态 ---------- */
+  const rec = {
+    stream: null, recorder: null, chunks: [],
+    url: null, mime: '', ready: false,
+    error: '', onStop: null, started: false
+  };
+
+  /* 链接号 → 示范音性别：1/3/5 女声，2/4/6 男声 */
+  function voiceFor(session) {
+    const s = String(session || ORDER_ID || profile.session || '').toUpperCase();
+    if (FRAMEWORK.voiceBySession[s]) return FRAMEWORK.voiceBySession[s];
+    const m = s.match(/T([1-6])/);
+    if (m) return (Number(m[1]) % 2 === 1) ? 'female' : 'male';
+    return 'female';
+  }
+
+  /* 用信息页填写的内容替换文件名占位符 */
+  function resolveRule(rule) {
+    return String(rule)
+      .replace('{姓名}', profile.name || '')
+      .replace('{组别}', profile.group || '')
+      .replace('{次数}', profile.session || ORDER_ID || 'T?')
+      .replace('{日期}', new Date().toISOString().slice(0, 10));
+  }
+
+  function bi(obj) {
+    if (!obj) return '';
+    if (typeof obj === 'string') return obj;
+    return (obj.zh || '') + '\n' + (obj.it || '');
+  }
+  function fmt(s, vars) {
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) {
+      return vars && vars[k] !== undefined ? vars[k] : m;
+    });
+  }
+
+  /* ---------- 词表 ---------- */
+  function activeWords() {
+    return (qs.get('set') || FRAMEWORK.set) === 'main'
+      ? FRAMEWORK.mainWords : FRAMEWORK.testWords;
+  }
+
+  /* ---------- 场景序列 ---------- */
+  function buildSequence() {
+    words = activeWords();
+    const seq = [
+      { type: 'profile', label: L.scene.profile },
+      { type: 'pre', label: L.scene.pre, key: 'pre' },
+      { type: 'qr', label: L.scene.qr, key: 'qr' }
+    ];
+    words.forEach(function (w, i) {
+      seq.push({
+        type: 'word', key: 'word', word: w, wi: i,
+        label: fmt(L.scene.word, { n: i + 1, t: words.length })
+      });
+      seq.push({ type: 'startTrain', label: L.scene.startTrain, key: 'round1' });
+      for (let r = 1; r <= 4; r++) {
+        seq.push({
+          type: 'round' + r, key: 'round' + r, word: w, wi: i, round: r, timed: true,
+          skipVoice: (r === 1),
+          label: fmt(L.scene.round, { n: r, w: w.text })
+        });
+      }
+      seq.push({
+        type: 'next', key: 'next', last: i === words.length - 1, label: L.scene.next
+      });
+    });
+    seq.push({ type: 'trainDone', label: L.scene.trainDone, key: 'trainDone' });
+    seq.push({ type: 'post', label: L.scene.post, key: 'post' });
+    seq.push({ type: 'end', label: L.scene.end, key: 'end' });
+    return seq;
+  }
+
+  /* ---------- 音频：预加载 + 自动播放 ---------- */
+  function preloadAudio() {
+    const A = FRAMEWORK.ASSETS.audio;
+    Object.keys(A).forEach(function (k) {
+      if (!A[k]) return;
+      const a = new Audio('assets/' + A[k]);
+      a.preload = 'auto';
+      a.load();
+      audioPool[k] = a;
+    });
+  }
+
+  function speakBilingual(text, token, onEnded) {
+    if (!('speechSynthesis' in window) || NO_TTS || !FRAMEWORK.useTTS || !text) {
+      if (onEnded) onEnded();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const lines = String(text).split('\n');
+    const zh = lines[0] || '';
+    const it = lines[1] || '';
+    let finished = false;
+    function done() {
+      if (finished || token !== renderToken) return;
+      finished = true;
+      if (onEnded) onEnded();
+    }
+    function say(t, lang, next) {
+      if (!t) { if (next) next(); else done(); return; }
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = lang;
+      u.rate = 0.95;
+      u.onend = next || done;
+      u.onerror = next || done;
+      window.speechSynthesis.speak(u);
+    }
+    say(zh, 'zh-CN', function () { say(it, 'it-IT', done); });
+    setTimeout(done, 8000);
+  }
+
+  function playKey(key, token, onEnded) {
+    stopAllAudio();
+    const a = audioPool[key];
+    const script = bi(FRAMEWORK.SCRIPT[key]);
+    if (a) {
+      try {
+        a.currentTime = 0;
+        a.onended = onEnded || null;
+        const p = a.play();
+        if (p && p.catch) p.catch(function () {
+          speakBilingual(script, token, onEnded);
+        });
+      } catch (e) {
+        speakBilingual(script, token, onEnded);
+      }
+      return;
+    }
+    speakBilingual(script, token, onEnded);
+  }
+
+  function stopAllAudio() {
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    Object.keys(audioPool).forEach(function (k) {
+      try { audioPool[k].pause(); audioPool[k].onended = null; } catch (e) {}
+    });
+  }
+
+  /* ---------- 摄像头 + 麦克风录制 ---------- */
+  function updateRecUi() {
+    const box = $('recStatus'), txt = $('recText'), pv = $('recPreview');
+    if (!box) return;
+    if (rec.started && rec.recorder && rec.recorder.state === 'recording') {
+      box.hidden = false;
+      box.className = 'rec-status on';
+      txt.textContent = L.rec.on;
+      if (pv && rec.stream && pv.srcObject !== rec.stream) pv.srcObject = rec.stream;
+      if (pv) pv.hidden = false;
+    } else if (rec.url) {
+      box.hidden = false;
+      box.className = 'rec-status done';
+      txt.textContent = L.rec.ready;
+      if (pv) pv.hidden = true;
+    } else {
+      box.hidden = true;
+    }
+  }
+
+  function startRecording() {
+    updateRecUi();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+        typeof MediaRecorder === 'undefined') {
+      rec.error = 'unsupported';
+      return Promise.resolve(false);
+    }
+    let p;
+    try {
+      p = navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: true
+      });
+    } catch (e) {
+      rec.error = 'denied';
+      return Promise.resolve(false);
+    }
+    return Promise.resolve(p).then(function (stream) {
+      rec.stream = stream;
+      const candidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      let mime = '';
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) {
+            mime = candidates[i];
+            break;
+          }
+        } catch (e) {}
+      }
+      let mr;
+      try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+      catch (e) { mr = new MediaRecorder(stream); mime = ''; }
+      rec.mime = mime || mr.mimeType || 'video/webm';
+      rec.chunks = [];
+      mr.ondataavailable = function (e) {
+        if (e.data && e.data.size) rec.chunks.push(e.data);
+      };
+      mr.onstop = function () {
+        try {
+          rec.url = URL.createObjectURL(new Blob(rec.chunks, { type: rec.mime }));
+          rec.ready = true;
+        } catch (e) {
+          rec.error = 'failed';
+        }
+        updateRecUi();
+        const cb = rec.onStop;
+        rec.onStop = null;
+        if (cb) cb();
+      };
+      mr.start(1000);
+      rec.recorder = mr;
+      rec.started = true;
+      updateRecUi();
+      return true;
+    }).catch(function () {
+      rec.error = 'denied';
+      updateRecUi();
+      return false;
+    });
+  }
+
+  function stopRecording(done) {
+    if (!rec.recorder) { if (done) done(); return; }
+    if (rec.recorder.state === 'inactive') {
+      if (rec.url) { if (done) done(); }
+      else rec.onStop = done || null;
+      return;
+    }
+    rec.onStop = done || null;
+    try { rec.recorder.stop(); }
+    catch (e) { if (done) done(); }
+  }
+
+  function videoFilename() {
+    const ext = String(rec.mime).indexOf('mp4') >= 0 ? '.mp4' : '.webm';
+    return resolveRule(FRAMEWORK.fileRule.video) + ext;
+  }
+
+  function downloadVideo() {
+    if (!rec.url) return;
+    const a = document.createElement('a');
+    a.href = rec.url;
+    a.download = videoFilename();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  /* ---------- 倒计时 ---------- */
+  function clearTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    $('timerBadge').hidden = true;
+  }
+  function startTimer(sec, onDone, token) {
+    clearTimer();
+    let left = sec;
+    const badge = $('timerBadge');
+    badge.hidden = false;
+    badge.textContent = left;
+    timerId = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearTimer();
+        if (token === undefined || token === renderToken) onDone();
+      } else {
+        badge.textContent = left;
+      }
+    }, 1000);
+  }
+
+  /* ---------- 占位块 / 图片 ---------- */
+  function slotHtml(label, sub) {
+    return '<div class="slot"><div class="slot-inner"><span class="slot-title">' + label +
+      '</span><span class="slot-sub">' + (sub || '待提供素材 / Materiale da fornire') + '</span></div></div>';
+  }
+  function mediaHtml(src, label, sub) {
+    return src
+      ? '<div class="media"><img src="assets/' + src + '" alt="' + label + '"></div>'
+      : slotHtml(label, sub);
+  }
+
+  /* ---------- 按钮 ---------- */
+  function addBtn(text, cls, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls || 'btn-main';
+    b.textContent = text;
+    b.addEventListener('click', onClick || next);
+    $('actions').appendChild(b);
+    return b;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(sc) {
+    const token = ++renderToken;
+    const scene = $('scene'), actions = $('actions'), bottom = $('bottom');
+    scene.innerHTML = '';
+    actions.innerHTML = '';
+    clearTimer();
+    stopAllAudio();
+
+    const isStart = (sc.type === 'startTrain');
+    bottom.hidden = (sc.type === 'next' || sc.type === 'profile' || isStart);
+    $('topbar').hidden = isStart;
+    $('sceneLabel').textContent = sc.label || '';
+    $('progress').textContent = (current + 1) + ' / ' + sequence.length;
+    $('scriptText').textContent = bi(FRAMEWORK.SCRIPT[sc.key]);
+
+    const aSrc = FRAMEWORK.ASSETS.audio[sc.key] || '';
+    const tag = $('audioTag');
+    tag.hidden = !PREVIEW;
+    if (aSrc) {
+      tag.textContent = L.audioOn;
+      tag.className = 'audio-tag ok';
+    } else if (FRAMEWORK.useTTS && !NO_TTS && FRAMEWORK.SCRIPT[sc.key]) {
+      tag.textContent = L.audioTTS;
+      tag.className = 'audio-tag ok';
+    } else {
+      tag.textContent = L.audioOff + (FRAMEWORK.SLOT_LABEL.audio[sc.key] || sc.key);
+      tag.className = 'audio-tag wait';
+    }
+
+    const IMG = FRAMEWORK.ASSETS.image;
+    const SL = FRAMEWORK.SLOT_LABEL.image;
+    const order = ORDER_ID || 'T?';
+
+    if (sc.type === 'profile') {
+      const f = FRAMEWORK.profile;
+      const rows = f.fields.map(function (field) {
+        let ctrl;
+        if (field.type === 'select') {
+          const opts = field.options.map(function (o) {
+            const val = (typeof o === 'string') ? o : o.value;
+            const lab = (typeof o === 'string') ? o : o.label;
+            return '<option value="' + val + '">' + lab + '</option>';
+          }).join('');
+          ctrl = '<select id="pf-' + field.key + '"><option value="">—</option>' + opts + '</select>';
+        } else {
+          ctrl = '<input id="pf-' + field.key + '" type="text" placeholder="' +
+            (field.placeholder || '') + '">';
+        }
+        return '<div class="pf-row"><label for="pf-' + field.key + '">' +
+          field.label + '</label>' + ctrl + '</div>';
+      }).join('');
+      scene.innerHTML = '<div class="profile-card"><h2>' + f.title + '</h2>' +
+        '<p>' + f.hint + '</p>' + rows +
+        '<div class="pf-error" id="pfError" hidden>' + f.error + '</div>' +
+        '<button type="button" class="btn-next" id="pfSubmit">' + L.btn.submit + '</button></div>';
+      $('pfSubmit').addEventListener('click', function () {
+        let ok = true;
+        f.fields.forEach(function (field) {
+          const el = $('pf-' + field.key);
+          profile[field.key] = (el && el.value || '').trim();
+          if (field.required && !profile[field.key]) ok = false;
+        });
+        if (!ok) { $('pfError').hidden = false; return; }
+        next();
+      });
+    }
+
+    else if (sc.type === 'pre' || sc.type === 'post') {
+      const list = (sc.type === 'pre'
+        ? (FRAMEWORK.preWords.length ? FRAMEWORK.preWords : words)
+        : (FRAMEWORK.postWords.length ? FRAMEWORK.postWords : words));
+      // 前测 / 后测：无调拼音
+      const rows = list.map(function (w, i) {
+        return '<div class="wl-row"><span class="wl-n">' + (i + 1) + '.</span>' +
+          '<span class="wl-cn">' + w.text + '</span><span class="wl-py">' + (w.pinyin || '') + '</span>' +
+          '<span class="wl-it">' + (w.it || '') + '</span></div>';
+      }).join('');
+      scene.innerHTML = '<div class="wordlist-wrap' + (list.length > 6 ? ' dense' : '') + '">' +
+        '<div class="wordlist">' + rows + '</div>' +
+        '<div class="fnbox"><span class="fn-label">' + L.fnLabel[sc.type] + '</span><code>' +
+        resolveRule(FRAMEWORK.fileRule[sc.type]) + '</code></div></div>';
+      addBtn(L.btn.next);
+    }
+
+    else if (sc.type === 'qr') {
+      scene.innerHTML = '<div class="qr-wrap">' +
+        mediaHtml(IMG.qr, SL.qr, '建议：方形 PNG，白底黑码 / PNG quadrato, fondo bianco') +
+        '<div class="qr-link">' + FRAMEWORK.link + '</div>' +
+        '<div class="qr-voice">' + (FRAMEWORK.voiceLabel[voiceFor()] || '') + '</div></div>';
+      addBtn(L.btn.next);
+    }
+
+    else if (sc.type === 'word') {
+      // 词语页：纯文字，中文 + 带调拼音 + 意大利语
+      scene.innerHTML = '<div class="word-card">' +
+        '<div class="wc-cn">' + sc.word.text + '</div>' +
+        '<div class="wc-py">' + (sc.word.pinyinTone || sc.word.pinyin || '') + '</div>' +
+        '<div class="wc-it">' + (sc.word.it || '') + '</div></div>';
+      addBtn(L.btn.next);
+    }
+
+    else if (sc.type === 'startTrain') {
+      scene.innerHTML = '<div class="next-wrap"></div>';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-next';
+      b.textContent = L.btn.startTrain;
+      b.addEventListener('click', next);
+      scene.firstChild.appendChild(b);
+    }
+
+    else if (/^round[1-4]$/.test(sc.type)) {
+      const r = sc.round - 1;
+      scene.innerHTML = '<div class="curve-wrap">' +
+        mediaHtml(IMG.roundCurves[r] || '', SL.roundCurves[r] || '', '') + '</div>';
+      if (!FRAMEWORK.autoStartRound) {
+        addBtn(L.btn.start, 'btn-main', function () { startTimer(COUNT, next, token); });
+      }
+    }
+
+    else if (sc.type === 'next') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-next';
+      b.textContent = sc.last ? L.btn.finishWord : L.btn.nextWord;
+      b.addEventListener('click', next);
+      scene.innerHTML = '<div class="next-wrap"></div>';
+      scene.firstChild.appendChild(b);
+    }
+
+    else if (sc.type === 'trainDone') {
+      scene.innerHTML = '<div class="done-wrap"><div class="done-emoji">✓</div>' +
+        '<h2>' + L.doneTitle + '</h2><p>' +
+        fmt(L.doneSub, { n: words.length }) + '</p></div>';
+      addBtn(L.btn.trainDone);
+    }
+
+    else if (sc.type === 'end') {
+      let note = '';
+      if (!rec.recorder && !rec.url) {
+        note = '<p class="rec-note">' +
+          (rec.error === 'unsupported' ? L.rec.unsupported : L.rec.denied) + '</p>';
+      }
+      scene.innerHTML = '<div class="end-wrap"><h2>' + L.endTitle + '</h2>' +
+        '<p>' + L.endSub + '</p><ul>' +
+        '<li>' + L.endFiles.pre + '：' + resolveRule(FRAMEWORK.fileRule.pre) + '</li>' +
+        '<li>' + L.endFiles.post + '：' + resolveRule(FRAMEWORK.fileRule.post) + '</li>' +
+        '<li>' + L.endFiles.video + '：' + videoFilename() + '</li>' +
+        '</ul><div class="mail">' + FRAMEWORK.email + '</div>' + note + '</div>';
+
+      const dl = addBtn(L.btn.downloadVideo, 'btn-main', downloadVideo);
+      dl.id = 'btnDownloadVideo';
+      if (!rec.url) {
+        dl.disabled = true;
+        dl.textContent = L.btn.videoSaving;
+        if (rec.recorder) {
+          stopRecording(function () {
+            if (token !== renderToken) return;
+            dl.disabled = false;
+            dl.textContent = L.btn.downloadVideo;
+          });
+        }
+      }
+
+      addBtn(L.btn.checkin, 'btn-main', function () {
+        clearTimer();
+        this.disabled = true;
+        this.textContent = L.btn.checked;
+      });
+    }
+
+    if (sc.timed && FRAMEWORK.autoStartRound) {
+      if (sc.skipVoice) {
+        startTimer(COUNT, next, token);
+      } else {
+        playKey(sc.key, token, function () {
+          if (token === renderToken) startTimer(COUNT, next, token);
+        });
+      }
+    } else {
+      playKey(sc.key, token);
+    }
+
+    updateDebugBar();
+  }
+
+  /* ---------- 流转 ---------- */
+  function go(i) {
+    if (i < 0 || i >= sequence.length) return;
+    current = i;
+    render(sequence[i]);
+  }
+  function next() { go(current + 1); }
+
+  /* ---------- 预览跳页条 ---------- */
+  function buildDebugBar() {
+    if (!PREVIEW) return;
+    const bar = $('debugBar');
+    bar.hidden = false;
+    sequence.forEach(function (sc, i) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = (i + 1) + ' ' + sc.label;
+      b.dataset.i = i;
+      b.addEventListener('click', function () { go(i); });
+      bar.appendChild(b);
+    });
+  }
+  function updateDebugBar() {
+    if (!PREVIEW) return;
+    Array.prototype.forEach.call($('debugBar').children, function (b) {
+      b.classList.toggle('cur', Number(b.dataset.i) === current);
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot() {
+    sequence = buildSequence();
+    preloadAudio();
+    buildDebugBar();
+    $('audioTag').hidden = !PREVIEW;
+
+    $('startTitle').textContent = L.startTitle;
+    $('startHint').textContent = L.startHint;
+    $('startSub').textContent = L.startSub;
+    $('btnStart').textContent = L.startBtn;
+
+    $('btnStart').addEventListener('click', function () {
+      const btn = this;
+      const original = L.startBtn;
+      btn.disabled = true;
+      btn.textContent = L.rec.starting;
+      startRecording().then(function () {
+        btn.disabled = false;
+        btn.textContent = original;
+        $('startMask').hidden = true;
+        go(0);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') go(current - 1);
+    });
+
+    // 供测试 / 老师核对用：当前链接的示范音性别与录制状态
+    window.__toneviz = {
+      voice: function () { return voiceFor(); },
+      session: function () { return profile.session || ORDER_ID || ''; },
+      recording: function () { return !!(rec.recorder && rec.recorder.state === 'recording'); },
+      hasVideo: function () { return !!rec.url; },
+      videoName: function () { return videoFilename(); }
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
