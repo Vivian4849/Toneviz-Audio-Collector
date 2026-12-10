@@ -38,7 +38,7 @@
   /* ---------- 录制状态 ---------- */
   const rec = {
     stream: null, recorder: null, chunks: [],
-    url: null, mime: '', ready: false,
+    url: null, mime: '', ready: false, bytes: 0,
     error: '', onStop: null, started: false
   };
 
@@ -197,6 +197,26 @@
     }
   }
 
+  /* 把已收到的分片收尾成可下载的视频；录制被系统中断时用它兜底 */
+  function finalizeChunks() {
+    if (!rec.url) {
+      try {
+        if (rec.chunks.length) {
+          rec.url = URL.createObjectURL(new Blob(rec.chunks, { type: rec.mime }));
+          rec.ready = true;
+        } else {
+          rec.error = 'empty';
+        }
+      } catch (e) {
+        rec.error = 'failed';
+      }
+    }
+    updateRecUi();
+    const cb = rec.onStop;
+    rec.onStop = null;
+    if (cb) cb();
+  }
+
   function startRecording() {
     updateRecUi();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
@@ -237,21 +257,24 @@
       rec.mime = mime || mr.mimeType || 'video/webm';
       rec.chunks = [];
       mr.ondataavailable = function (e) {
-        if (e.data && e.data.size) rec.chunks.push(e.data);
+        if (e.data && e.data.size) { rec.chunks.push(e.data); rec.bytes += e.data.size; }
       };
-      mr.onstop = function () {
-        try {
-          rec.url = URL.createObjectURL(new Blob(rec.chunks, { type: rec.mime }));
-          rec.ready = true;
-        } catch (e) {
-          rec.error = 'failed';
-        }
-        updateRecUi();
-        const cb = rec.onStop;
-        rec.onStop = null;
-        if (cb) cb();
+      mr.onerror = function () {
+        rec.error = 'failed';
+        logEvent('录制异常', '词序 ' + ORDER_ID + ' / 类型 ' + rec.mime +
+          ' / 已收 ' + rec.chunks.length + ' 块 ' + rec.bytes + ' 字节');
       };
-      mr.start(1000);
+      // 手机锁屏、切后台或权限被收回时，系统可能先关掉轨道再停录制：
+      // 主动 stop，让已有分片立即落成一个可下载的视频。
+      stream.getTracks().forEach(function (track) {
+        track.addEventListener('ended', function () {
+          if (rec.recorder && rec.recorder.state === 'recording') {
+            try { rec.recorder.stop(); } catch (e) {}
+          }
+        });
+      });
+      mr.onstop = function () { finalizeChunks(); };
+      mr.start(5000);
       rec.recorder = mr;
       rec.started = true;
       updateRecUi();
@@ -264,15 +287,17 @@
   }
 
   function stopRecording(done) {
-    if (!rec.recorder) { if (done) done(); return; }
+    if (!rec.recorder) { finalizeChunks(); if (done) done(); return; }
     if (rec.recorder.state === 'inactive') {
-      if (rec.url) { if (done) done(); }
-      else rec.onStop = done || null;
+      // 手机上 MediaRecorder 可能已自行停止且 onstop 不再触发：
+      // 直接用现有分片收尾，避免下载按钮永远停在「视频保存中」。
+      finalizeChunks();
+      if (done) done();
       return;
     }
     rec.onStop = done || null;
     try { rec.recorder.stop(); }
-    catch (e) { if (done) done(); }
+    catch (e) { finalizeChunks(); if (done) done(); }
   }
 
   function videoFilename() {
@@ -537,6 +562,12 @@
             if (token !== renderToken) return;
             dl.disabled = false;
             dl.textContent = L.btn.downloadVideo;
+            if (!rec.url) {
+              const tip = document.createElement('p');
+              tip.className = 'rec-note';
+              tip.textContent = '视频未能保存（录制可能被系统中断）/ Video non salvato (registrazione interrotta). 请用手机录屏备份并告知老师。';
+              dl.parentNode.appendChild(tip);
+            }
           });
         }
       }
@@ -632,6 +663,14 @@
       recording: function () { return !!(rec.recorder && rec.recorder.state === 'recording'); },
       hasVideo: function () { return !!rec.url; },
       videoName: function () { return videoFilename(); },
+      record: function () {
+        return {
+          started: rec.started,
+          state: rec.recorder ? rec.recorder.state : 'none',
+          chunks: rec.chunks.length, bytes: rec.bytes,
+          hasVideo: !!rec.url, mime: rec.mime, error: rec.error
+        };
+      },
       backend: function () { return BE ? BE.status() : null; }
     };
   }
