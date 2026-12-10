@@ -399,6 +399,14 @@
             return '<option value="' + val + '">' + lab + '</option>';
           }).join('');
           ctrl = '<select id="pf-' + field.key + '"><option value="">—</option>' + opts + '</select>';
+        } else if (field.type === 'auto') {
+          // 训练次数由链接 order 自动匹配，学生不可选择/修改
+          const av = ORDER_ID || '';
+          const mm = /^T(\d+)$/.exec(av);
+          const show = av === 'TEST' ? 'TEST / 测试'
+            : (mm ? av + ' / 第' + parseInt(mm[1], 10) + '次' : (av || '—'));
+          ctrl = '<div class="pf-auto" id="pf-' + field.key +
+            '" data-value="' + av + '">' + show + '</div>';
         } else {
           ctrl = '<input id="pf-' + field.key + '" type="text" placeholder="' +
             (field.placeholder || '') + '">';
@@ -413,6 +421,10 @@
       $('pfSubmit').addEventListener('click', function () {
         let ok = true;
         f.fields.forEach(function (field) {
+          if (field.type === 'auto') {
+            profile[field.key] = ORDER_ID || '';
+            return;
+          }
           const el = $('pf-' + field.key);
           profile[field.key] = (el && el.value || '').trim();
           if (field.required && !profile[field.key]) ok = false;

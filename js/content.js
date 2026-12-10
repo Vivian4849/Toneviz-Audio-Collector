@@ -74,7 +74,7 @@ const FRAMEWORK = {
   /* ---------- 个人信息页 ---------- */
   profile: {
     title: '请填写个人信息 / Compila i dati personali',
-    hint:  '填写完成后点击下一步，进入前测词语朗读 / Dopo aver compilato, clicca “Avanti” per entrare nel pre-test',
+    hint:  '训练次数已根据链接自动匹配，填写姓名和组别后点击下一步，进入前测词语朗读 / La sessione è compilata automaticamente in base al link: inserisci nome e gruppo, poi clicca “Avanti” per entrare nel pre-test',
     fields: [
       { key: 'name',    label: '姓名 / Nome',        type: 'text',   required: true, placeholder: '请输入姓名 / Inserisci il nome' },
       { key: 'group',   label: '组别 / Gruppo',      type: 'select', required: true,
@@ -82,10 +82,9 @@ const FRAMEWORK = {
           { value: 'A组', label: 'A组 / Gruppo A' },
           { value: 'B组', label: 'B组 / Gruppo B' }
         ] },
-      { key: 'session', label: '训练次数 / Sessione', type: 'select', required: true,
-        options: ['T1','T2','T3','T4','T5','T6','TEST'] }
+      { key: 'session', label: '训练次数 / Sessione', type: 'auto' }
     ],
-    error: '请完整填写姓名、组别和训练次数 / Compila nome, gruppo e sessione'
+    error: '请完整填写姓名和组别 / Compila nome e gruppo'
   },
 
   /* ---------- 双语指导语（页面显示 + 语音朗读） ---------- */
@@ -99,8 +98,8 @@ const FRAMEWORK = {
       it: 'Scansiona il codice QR oppure apri questo link per entrare nel sistema Toneviz.'
     },
     word: {
-      zh: '请大家进入 Toneviz 的词语列表，选择你看到的这个词，然后点击绿色的按钮播放四次示范读音。完成之后在这个在线系统中点击下一步按钮进入正式练习。',
-      it: 'Entra nell’elenco delle parole di Toneviz, seleziona la parola che vedi e clicca sul pulsante verde per ascoltare quattro volte la pronuncia modello. Al termine, clicca su “Avanti” in questo sistema online per iniziare l’esercizio.'
+      zh: '请大家进入 Toneviz 的词语列表，选择你看到的这个词，然后点击绿色的按钮播放四次示范读音。完成之后在这个在线系统中点击下一步按钮进入正式练习。在正式练习的过程中，你们将不再播放和听示范音，而是根据发音曲线判断并调整你们的发音。',
+      it: 'Entra nell’elenco delle parole di Toneviz, seleziona la parola che vedi e clicca sul pulsante verde per ascoltare quattro volte la pronuncia modello. Al termine, clicca su “Avanti” in questo sistema online per iniziare l’esercizio. Durante l’esercizio vero e proprio, non ascolterete più la pronuncia modello: dovrete giudicare e adattare la vostra pronuncia basandovi sulla curva di pronuncia.'
     },
     round1: { zh: '请开始第一轮练习。', it: 'Inizia il primo esercizio.' },
     round2: { zh: '请开始第二轮练习。', it: 'Inizia il secondo esercizio.' },

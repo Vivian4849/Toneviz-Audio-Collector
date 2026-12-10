@@ -2,6 +2,12 @@
  * Toneviz 新版框架 · 16:9 单屏样式
  * 规则：整页 16:9 居中，任何场景都不出现滚动条
  * ============================================================ */
+/* 方正舒体：内嵌字体，保证各设备带调拼音声调落在对应韵母上 */
+@font-face{
+  font-family:"FZShuTi";
+  src:url("../assets/fonts/FZSTK.TTF") format("truetype");
+  font-style:normal;font-weight:400;font-display:swap;
+}
 :root{
   --ink:#0f172a; --sub:#475569; --line:#cbd5e1; --bg:#f8fafc;
   --blue:#2563eb; --green:#16a34a; --red:#dc2626;
@@ -101,7 +107,7 @@ html,body{
 .wl-row{display:flex;align-items:baseline;gap:1.2vmin;padding:.6vmin 1vmin;background:var(--bg);border-radius:.6vmin}
 .wl-n{font-size:var(--wl-n);color:#94a3b8;min-width:3.4vmin;text-align:right}
 .wl-cn{font-size:var(--wl-cn);font-weight:700;line-height:1.05}
-.wl-py{font-size:var(--wl-py);color:var(--sub)}
+.wl-py{font-size:var(--wl-py);color:var(--sub);font-family:"FZShuTi","方正舒体",serif}
 .wl-it{font-size:var(--wl-it);color:var(--blue);margin-left:auto;padding-left:1vmin;white-space:nowrap}
 .fnbox{
   flex:0 0 auto;padding:1.4vmin 1.8vmin;background:#eff6ff;border:1px solid #bfdbfe;border-radius:.9vmin;
@@ -125,7 +131,7 @@ html,body{
   text-align:center;
 }
 .wc-cn{font-size:11vmin;font-weight:800;letter-spacing:.04em;line-height:1.1}
-.wc-py{font-size:4vmin;color:var(--sub);letter-spacing:.08em;font-family:Georgia,serif}
+.wc-py{font-size:4vmin;color:var(--sub);letter-spacing:.08em;font-family:"FZShuTi","方正舒体",serif}
 .wc-it{font-size:3.4vmin;color:var(--blue);font-style:italic;max-width:88%}
 
 /* 曲线页 */
@@ -158,6 +164,10 @@ html,body{
 .pf-row input,.pf-row select{
   flex:1;min-width:0;font-size:1.9vmin;padding:1vmin 1.4vmin;
   border:1px solid var(--line);border-radius:.7vmin;background:#fff;color:var(--ink);
+}
+.pf-auto{
+  flex:1;min-width:0;font-size:1.9vmin;padding:1vmin 1.4vmin;
+  border:1px solid var(--line);border-radius:.7vmin;background:#f1f5f9;color:var(--sub);font-weight:700;
 }
 .pf-error{font-size:1.6vmin;color:var(--red);min-height:2vmin}
 .profile-card .btn-next{margin-top:.5vmin}
