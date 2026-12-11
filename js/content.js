@@ -174,7 +174,7 @@ const FRAMEWORK = {
     doneTitle: '训练到此结束 / Allenamento concluso',
     doneSub:   '{n} 个词全部练习完成 / Tutte le {n} parole completate',
     endTitle:  '本次训练到此全部结束 / Allenamento concluso',
-    endSub:    '请点击页面的下载视频按钮，将录制好的视频按规定重命名后通过上传链接提交；若无法上传，请把视频发到老师邮箱，或上传 Google Drive 后将下载链接连同音频文件一起发到老师邮箱，最后点击已完成打卡按钮。 / Clicca su “Scarica video”, rinomina il video e caricalo tramite il link di caricamento; se non riesci, invia il video via email oppure caricalo su Google Drive e invia il link insieme agli altri file audio, poi clicca su “Check-in completato”.',
+    endSub:    '请点击页面的下载视频按钮，将录制好的视频按照规定重命名，通过这个链接上传你们的视频素材。如果你们没有办法通过这个链接上传，请将视频文件发送到老师的邮箱，或者上传到 Google Drive 上，之后将下载链接跟其他的音频文件一起发送到老师的邮箱，然后点击已完成打卡按钮。 / Clicca sul pulsante “Scarica video” nella pagina, rinomina il video registrato secondo le indicazioni e carica i tuoi materiali video tramite questo link. Se non riesci a caricare tramite il link, invia il file video all’indirizzo email dell’insegnante oppure caricalo su Google Drive; in seguito invia il link di download insieme agli altri file audio all’indirizzo email dell’insegnante. Infine, clicca sul pulsante “Check-in completato”.',
     endFiles:  {
       pre:   '前测录音 / Registrazione pre-test',
       post:  '后测录音 / Registrazione post-test',
