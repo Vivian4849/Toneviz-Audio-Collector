@@ -38,8 +38,9 @@
   /* ---------- 录制状态 ---------- */
   const rec = {
     stream: null, recorder: null, chunks: [],
-    url: null, mime: '', ready: false, bytes: 0,
-    error: '', onStop: null, started: false
+    url: null, blob: null, mime: '', ready: false, bytes: 0,
+    error: '', onStop: null, started: false,
+    key: '', saved: false, seq: 0
   };
 
   /* 链接号 → 示范音性别：1/3/5 女声，2/4/6 男声 */
@@ -177,6 +178,111 @@
     });
   }
 
+  /* ---------- 本地备份（IndexedDB）：边录边存，下载失败也不丢 ---------- */
+  const RECDB = { name: 'toneviz_v2_rec', ver: 1, chunks: 'chunks', meta: 'meta', db: null };
+
+  function recDb() {
+    if (RECDB.db) return Promise.resolve(RECDB.db);
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no-idb')); return; }
+      const req = indexedDB.open(RECDB.name, RECDB.ver);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(RECDB.chunks)) db.createObjectStore(RECDB.chunks, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(RECDB.meta)) db.createObjectStore(RECDB.meta, { keyPath: 'key' });
+      };
+      req.onsuccess = function () { RECDB.db = req.result; resolve(RECDB.db); };
+      req.onerror = function () { reject(req.error || new Error('idb-open')); };
+    });
+  }
+  function idbTx(store, mode, fn) {
+    return recDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(store, mode);
+        const out = fn(tx.objectStore(store));
+        tx.oncomplete = function () { resolve(out && out.result !== undefined ? out.result : true); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error); };
+      });
+    });
+  }
+  function idbPut(store, val) { return idbTx(store, 'readwrite', function (s) { return s.put(val); }).catch(function () { return false; }); }
+  function idbGet(store, key) { return idbTx(store, 'readonly', function (s) { return s.get(key); }).catch(function () { return null; }); }
+  function idbAll(store) { return idbTx(store, 'readonly', function (s) { return s.getAll(); }).catch(function () { return []; }); }
+  function idbDropChunks(key) {
+    return idbAll(RECDB.chunks).then(function (list) {
+      const mine = (list || []).filter(function (x) { return x.key === key; });
+      return Promise.all(mine.map(function (x) { return idbTx(RECDB.chunks, 'readwrite', function (s) { return s.delete(x.id); }).catch(function () {}); }));
+    }).catch(function () {});
+  }
+  /* 每次录制用一个独立编号，互不覆盖；刷新/重开也不会把上一段备份冲掉 */
+  function newRecKey() { return String(ORDER_ID || 'NA') + '|' + Date.now(); }
+  function findLatestUnsaved() {
+    return idbAll(RECDB.meta).then(function (list) {
+      const pend = (list || []).filter(function (m) { return m && !m.saved && m.bytes > 0; });
+      pend.sort(function (a, b) { return String(b.time).localeCompare(String(a.time)); });
+      return pend[0] || null;
+    }).catch(function () { return null; });
+  }
+  /* 超过 7 天的旧备份自动清掉，避免占满学生电脑 */
+  function pruneOldBackups() {
+    const cut = Date.now() - 7 * 86400000;
+    idbAll(RECDB.meta).then(function (list) {
+      (list || []).forEach(function (m) {
+        if (!m || !m.time) return;
+        const t = Date.parse(m.time);
+        if (!isNaN(t) && t < cut) {
+          idbDropChunks(m.key);
+          idbTx(RECDB.meta, 'readwrite', function (s) { return s.delete(m.key); }).catch(function () {});
+        }
+      });
+    }).catch(function () {});
+  }
+
+  let recKey = '', metaCache = null;
+  function persistChunk(blob) {
+    if (!recKey) recKey = recKeyOf();
+    rec.seq += 1;
+    idbPut(RECDB.chunks, { id: recKey + '#' + (Date.now()) + '_' + rec.seq, key: recKey, seq: rec.seq, blob: blob });
+    // 元数据跟着更新，找回横幅才能显示真实大小
+    if (metaCache) {
+      metaCache.bytes = rec.bytes; metaCache.chan = rec.seq; metaCache.time = new Date().toISOString();
+      idbPut(RECDB.meta, metaCache);
+      pruneOldBackups();
+    }
+  }
+  function persistMeta(extra) {
+    if (!recKey) recKey = recKeyOf();
+    const meta = {
+      key: recKey, filename: videoFilename(), mime: rec.mime, bytes: rec.bytes,
+      name: profile.name || '', group: profile.group || '', order: ORDER_ID || '',
+      saved: false, time: new Date().toISOString()
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { meta[k] = extra[k]; });
+    rec.key = recKey;
+    metaCache = meta;
+    return idbPut(RECDB.meta, meta).then(function () { return meta; });
+  }
+  function loadBackup(key) {
+    return Promise.all([idbGet(RECDB.meta, key), idbAll(RECDB.chunks)]).then(function (r) {
+      const meta = r[0];
+      const mine = (r[1] || []).filter(function (x) { return x.key === key; })
+        .sort(function (a, b) { return a.seq - b.seq; });
+      if (!meta || !mine.length) return null;
+      const blob = new Blob(mine.map(function (x) { return x.blob; }), { type: meta.mime || 'video/webm' });
+      return { meta: meta, blob: blob };
+    }).catch(function () { return null; });
+  }
+  function adoptBackup(bk) {
+    if (!bk) return false;
+    rec.blob = bk.blob; rec.bytes = bk.blob.size;
+    rec.mime = bk.meta.mime || rec.mime;
+    rec.url = URL.createObjectURL(bk.blob);
+    rec.ready = true; rec.key = bk.meta.key; rec.saved = !!bk.meta.saved;
+    if (bk.meta.filename) rec.filename = bk.meta.filename;
+    return true;
+  }
+
   /* ---------- 摄像头 + 麦克风录制 ---------- */
   function updateRecUi() {
     const box = $('recStatus'), txt = $('recText'), pv = $('recPreview');
@@ -202,8 +308,10 @@
     if (!rec.url) {
       try {
         if (rec.chunks.length) {
-          rec.url = URL.createObjectURL(new Blob(rec.chunks, { type: rec.mime }));
+          rec.blob = new Blob(rec.chunks, { type: rec.mime });
+          rec.url = URL.createObjectURL(rec.blob);
           rec.ready = true;
+          try { persistMeta(); } catch (e) {}
         } else {
           rec.error = 'empty';
         }
@@ -251,13 +359,30 @@
           }
         } catch (e) {}
       }
+      const rcfg = FRAMEWORK.record || {};
+      const mopts = {};
+      if (mime) mopts.mimeType = mime;
+      if (rcfg.videoBitsPerSecond) mopts.videoBitsPerSecond = rcfg.videoBitsPerSecond;
+      if (rcfg.audioBitsPerSecond) mopts.audioBitsPerSecond = rcfg.audioBitsPerSecond;
       let mr;
-      try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
-      catch (e) { mr = new MediaRecorder(stream); mime = ''; }
+      try { mr = new MediaRecorder(stream, mopts); }
+      catch (e) {
+        try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+        catch (e2) { mr = new MediaRecorder(stream); mime = ''; }
+      }
       rec.mime = mime || mr.mimeType || 'video/webm';
-      rec.chunks = [];
+      rec.chunks = []; rec.seq = 0; rec.blob = null; rec.saved = false;
+      recKey = newRecKey();
+      metaCache = { key: recKey, filename: videoFilename(), mime: rec.mime, bytes: 0,
+        name: profile.name || '', group: profile.group || '', order: ORDER_ID || '',
+        saved: false, time: new Date().toISOString() };
+      idbPut(RECDB.meta, metaCache);
       mr.ondataavailable = function (e) {
-        if (e.data && e.data.size) { rec.chunks.push(e.data); rec.bytes += e.data.size; }
+        if (e.data && e.data.size) {
+          rec.chunks.push(e.data); rec.bytes += e.data.size;
+          // 边录边备份到浏览器本地：下载失败、页面被关或浏览器崩溃也能找回
+          try { persistChunk(e.data); } catch (err) {}
+        }
       };
       mr.onerror = function () {
         rec.error = 'failed';
@@ -349,6 +474,53 @@
     tip.textContent = text;
   }
 
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+
+  function dlProgress(pct) {
+    const wrap = document.getElementById('dlProgress');
+    if (!wrap) return;
+    wrap.hidden = false;
+    const bar = wrap.firstElementChild;
+    if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+
+  /* 把 blob 分块写进学生选好的文件，边写边报进度 */
+  function writeBlobToHandle(handle, blob) {
+    const SLICE = 4 * 1024 * 1024;
+    let off = 0;
+    return handle.createWritable().then(function (w) {
+      function step() {
+        if (off >= blob.size) return w.close();
+        const part = blob.slice(off, Math.min(off + SLICE, blob.size));
+        return w.write(part).then(function () {
+          off += part.size;
+          const pct = blob.size ? Math.round(off / blob.size * 100) : 100;
+          dlProgress(pct);
+          const tip = document.getElementById('dlTip');
+          if (tip) { tip.className = 'dl-tip ok'; tip.textContent = L.dl.saving.split('{pct}').join(pct); }
+          return step();
+        });
+      }
+      return step();
+    });
+  }
+
+  function legacyDownload(name) {
+    if (!rec.url) return false;
+    const a = document.createElement('a');
+    a.href = rec.url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  }
+
   function downloadVideo() {
     if (!rec.url) {
       // 录过但没拿到数据 → 保留「录制中断」的具体原因；其余情况给通用提示
@@ -356,16 +528,128 @@
       showDlTip(lost ? L.dl.lost : L.dl.noVideo, 'err');
       return;
     }
-    const a = document.createElement('a');
-    a.href = rec.url;
     const name = videoFilename();
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    // 文案里中意两处都有 {name}，必须全部替换
-    showDlTip(L.dl.started.split('{name}').join(name), 'ok');
+    const blob = rec.blob;
+    dlProgress(0);
+
+    // 首选：让学生选保存位置，直接写入磁盘（不走浏览器下载栏，不会一直卡在 downloading）
+    if (blob && window.showSaveFilePicker) {
+      window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: 'Video', accept: { 'video/webm': ['.webm'], 'video/mp4': ['.mp4'] } }]
+      }).then(function (handle) {
+        return writeBlobToHandle(handle, blob);
+      }).then(function () {
+        rec.saved = true;
+        markSavedInDb(name);
+        dlProgress(100);
+        showDlTip(L.dl.saved.split('{name}').join(name).split('{size}').join(fmtSize(blob.size)), 'ok');
+        logEvent('下载录屏视频(直存)', name + ' / ' + blob.size + ' bytes');
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') {
+          showDlTip(L.dl.cancel, 'err');
+          return;
+        }
+        // 直存失败（磁盘满、权限、浏览器限制）→ 退回下载栏方式，并说明视频仍有本地备份
+        if (legacyDownload(name)) {
+          showDlTip(L.dl.started.split('{name}').join(name), 'ok');
+        } else {
+          showDlTip(L.dl.saveFail.split('{msg}').join((err && err.message) || 'unknown'), 'err');
+        }
+      });
+      return;
+    }
+
+    // 不支持直存的浏览器（Safari/Firefox 等）：退回下载栏
+    if (legacyDownload(name)) {
+      showDlTip(L.dl.started.split('{name}').join(name), 'ok');
+    }
     logEvent('下载录屏视频', name);
+  }
+
+  function markSavedInDb(name, onlyKey) {
+    const k = onlyKey || rec.key || recKey;
+    return idbGet(RECDB.meta, k).then(function (meta) {
+      if (!meta) return null;
+      meta.saved = true;
+      meta.savedName = name || meta.filename;
+      meta.savedTime = new Date().toISOString();
+      return idbPut(RECDB.meta, meta);
+    }).catch(function () {});
+  }
+
+  /* ---------- 上次没保存成功的录屏：启动时找回 ---------- */
+  function checkLeftoverBackup() {
+    findLatestUnsaved().then(function (meta) {
+      if (meta) showRecoverBanner(meta);
+    }).catch(function () {});
+  }
+
+  function showRecoverBanner(meta) {
+    if (document.getElementById('recBanner')) return;
+    const t = String(meta.time || '').replace('T', ' ').slice(0, 16);
+    const bar = document.createElement('div');
+    bar.id = 'recBanner';
+    bar.className = 'rec-banner';
+    bar.innerHTML =
+      '<div class="rb-text">' +
+        L.recover.title.split('{name}').join(meta.name || meta.filename || '')
+          .split('{size}').join(fmtSize(meta.bytes)).split('{time}').join(t) +
+      '</div>' +
+      '<button type="button" class="rb-save" id="rbSave">' + L.recover.save + '</button>' +
+      '<button type="button" class="rb-drop" id="rbDrop">' + L.recover.discard + '</button>';
+    document.body.appendChild(bar);
+
+    document.getElementById('rbSave').addEventListener('click', function () {
+      const btn = this;
+      btn.disabled = true;
+      loadBackup(meta.key).then(function (bk) {
+        if (!bk || !bk.blob || !bk.blob.size) { btn.disabled = false; bar.remove(); return; }
+        bar.remove();
+        saveBackupDirect(bk.meta, bk.blob);
+      });
+    });
+    document.getElementById('rbDrop').addEventListener('click', function () {
+      idbDropChunks(meta.key);
+      idbTx(RECDB.meta, 'readwrite', function (s) { return s.delete(meta.key); }).catch(function () {});
+      bar.remove();
+    });
+  }
+
+  /* 横幅里直接保存：用同一个直存流程，不依赖流程走到了末页 */
+  function saveBackupDirect(meta, blob) {
+    const name = meta.filename || ('toneviz_' + Date.now() + '.webm');
+    if (window.showSaveFilePicker) {
+      window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: 'Video', accept: { 'video/webm': ['.webm'], 'video/mp4': ['.mp4'] } }]
+      }).then(function (handle) {
+        return writeBlobToHandle(handle, blob);
+      }).then(function () {
+        markSavedInDb(name, meta.key);
+        alert(L.recover.done);
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        if (legacyDownload(name)) alert(L.dl.started.split('{name}').join(name));
+      });
+      return;
+    }
+    if (legacyDownload(name)) alert(L.dl.started.split('{name}').join(name));
+  }
+
+  /* 末页发现没有视频：先看浏览器本地有没有备份，有就直接接上 */
+  function tryRestoreBackup(dl, token) {
+    findLatestUnsaved().then(function (meta) {
+      return meta ? loadBackup(meta.key) : null;
+    }).then(function (bk) {
+      if (token !== renderToken) return;
+      if (!bk || !adoptBackup(bk)) { showDlTip(L.dl.lost, 'err'); return; }
+      dl.disabled = false;
+      dl.textContent = L.btn.downloadVideo;
+      showDlTip(L.dl.recovered.split('{size}').join(fmtSize(rec.bytes)), 'ok');
+    }).catch(function () {
+      if (token === renderToken) showDlTip(L.dl.lost, 'err');
+    });
   }
 
   /* ---------- 倒计时 ---------- */
@@ -613,6 +897,14 @@
 
       const dl = addBtn(L.btn.downloadVideo, 'btn-main', downloadVideo);
       dl.id = 'btnDownloadVideo';
+      // 进度条 + 本地备份提示
+      const prog = document.createElement('div');
+      prog.id = 'dlProgress';
+      prog.className = 'dl-progress';
+      prog.hidden = true;
+      prog.innerHTML = '<i></i>';
+      dl.parentNode.insertBefore(prog, dl.nextSibling);
+
       if (!rec.url) {
         dl.disabled = true;
         dl.textContent = L.btn.videoSaving;
@@ -621,12 +913,21 @@
             if (token !== renderToken) return;
             dl.disabled = false;
             dl.textContent = L.btn.downloadVideo;
-            if (!rec.url) showDlTip(L.dl.lost, 'err');
+            if (!rec.url) { tryRestoreBackup(dl, token); return; }
+            // 录像刚收尾：明确告诉学生已自动留了本地备份
+            if (rec.bytes) {
+              const ck3 = rec.saved ? L.dl.cachedSaved : L.dl.cached;
+              showDlTip(ck3.split('{size}').join(fmtSize(rec.bytes)), 'ok');
+            }
           });
         } else {
           // 权限被拒或浏览器不支持：上方 note 已双语说明，按钮别再写“保存中”
           dl.textContent = L.btn.downloadVideo;
+          tryRestoreBackup(dl, token);
         }
+      } else if (rec.bytes) {
+        const ck2 = rec.saved ? L.dl.cachedSaved : L.dl.cached;
+        showDlTip(ck2.split('{size}').join(fmtSize(rec.bytes)), 'ok');
       }
 
       const upBtn = addBtn(L.btn.uploadFile, 'btn-main btn-upload', function () {
@@ -705,6 +1006,7 @@
     sequence = buildSequence();
     preloadAudio();
     buildDebugBar();
+    checkLeftoverBackup();
     $('audioTag').hidden = !PREVIEW;
 
     $('startTitle').textContent = L.startTitle;
@@ -735,6 +1037,12 @@
       session: function () { return profile.session || ORDER_ID || ''; },
       recording: function () { return !!(rec.recorder && rec.recorder.state === 'recording'); },
       hasVideo: function () { return !!rec.url; },
+      saved: function () { return rec.saved; },
+      bytes: function () { return rec.bytes; },
+      backup: function () {
+        return idbAll(RECDB.meta).then(function (l) { return l || []; }).catch(function () { return []; });
+      },
+      restore: function () { return findLatestUnsaved().then(function (m) { return m ? loadBackup(m.key) : null; }).then(function (bk) { return adoptBackup(bk); }); },
       videoName: function () { return videoFilename(); },
       record: function () {
         return {

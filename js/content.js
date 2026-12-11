@@ -16,6 +16,12 @@ const FRAMEWORK = {
   set: 'test',
   countSeconds: 15,
   autoStartRound: true,        // 语音播完自动开始倒计时
+  // 录制参数：分辨率保持现状（摄像头 1280×720）不变，只压码率以减小体积
+  // 20 分钟录制约 180-220MB（原来不设上限可达 300-400MB）；两项都设为 0 则用浏览器默认
+  record: {
+    videoBitsPerSecond: 1200000,
+    audioBitsPerSecond: 64000
+  },
   useTTS: true,                // 无真人语音时用浏览器朗读双语指导语
   link: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
   // 测试链接（4 词示范，order=TEST）用另一套 Toneviz 链接；其余 T1~T6 仍用上面的 link
@@ -151,6 +157,7 @@ const FRAMEWORK = {
       checked:   '✓ 已完成打卡，可以关闭系统 / ✓ Check-in completato, puoi chiudere il sistema',
       downloadVideo: '下载视频 / Scarica video',
       videoSaving:   '视频保存中… / Salvataggio video…',
+      saveAgain:     '重新保存视频 / Salva di nuovo il video',
       uploadFile:    '上传视频文件 / Carica video',
       copyLink:      '复制上传链接 / Copia link'
     },
@@ -163,9 +170,23 @@ const FRAMEWORK = {
       ready:       '视频已录制完成，可以下载 / Video pronto, puoi scaricarlo'
     },
     dl: {
+      saving:   '正在保存到本地… {pct}% / Salvataggio in corso… {pct}%',
+      saved:    '已保存：“{name}”（{size}）。请到你选择的位置或浏览器下载栏查看 / Salvato: “{name}” ({size}). Controlla la cartella scelta o la barra dei download',
+      saveFail: '保存没成功：{msg}。视频仍备份在浏览器本地，点“重新保存视频”可以再试一次 / Salvataggio non riuscito: {msg}. Il video resta conservato nel browser: clicca “Salva di nuovo il video” per riprovare',
+      cancel:   '你取消了保存。视频已备份在浏览器本地，随时可以再保存 / Salvataggio annullato. Il video è comunque conservato nel browser: puoi salvarlo quando vuoi',
+      cached:   '视频已自动备份在本浏览器（{size}）。即使下载失败也不会丢，请在关闭页面前先保存 / Il video è già conservato in questo browser ({size}). Anche se il download fallisce non si perde: salvalo prima di chiudere la pagina',
+      recovered:'已从浏览器本地找回上次的录屏（{size}），现在可以保存了 / Registrazione precedente recuperata dal browser ({size}): ora puoi salvarla',
+      cachedSaved:'视频已保存，同时在本浏览器留有一份备份（{size}）。万一原文件丢失，可以点“重新保存视频”再取一次 / Video salvato, con una copia di sicurezza in questo browser ({size}). Se il file si perde, clicca “Salva di nuovo il video”',
       started: '视频已开始下载：“{name}”。请到浏览器右上角的下载栏查看 / Download di “{name}” avviato. Controlla la barra dei download in alto a destra del browser',
       noVideo: '视频尚未准备好，暂时无法下载。请稍等片刻或告知老师 / Video non ancora pronto, download non disponibile. Attendi un momento o avvisa l’insegnante',
       lost: '视频未能保存（录制可能被中断）。请用电脑或手机自带的录屏功能备份，并告知老师 / Video non salvato (registrazione interrotta). Usa la registrazione dello schermo del computer o dello smartphone e avvisa l’insegnante'
+    },
+    recover: {
+      title:   '检测到上次没有保存成功的录屏（{name} {size} {time}），要不要现在保存？ / È stata trovata una registrazione non salvata ({name} {size} {time}). Vuoi salvarla ora?',
+      save:    '保存这个视频 / Salva questo video',
+      discard: '不要了，删除本地备份 / Elimina la copia locale',
+      done:    '已保存，可以关闭本页了 / Salvato: puoi chiudere la pagina',
+      gone:    '本地备份已删除 / Copia locale eliminata'
     },
     fnLabel: {
       pre:  '前测录音文件名（照此改名） / Nome file pre-test (rinomina così)',

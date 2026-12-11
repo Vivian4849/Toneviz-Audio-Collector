@@ -155,6 +155,18 @@ html,body{
   font-size:1.5vmin;margin:.6vmin 0 0;padding:.8vmin 1.6vmin;border-radius:.6vmin;
   font-weight:700;line-height:1.5;max-width:82%;
 }
+.dl-progress{border:0 !important;margin:8px 0 2px !important;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;max-width:520px}
+.dl-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#16a34a);transition:width .18s ease}
+.rec-banner{position:fixed;left:0;right:0;top:0;z-index:9999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;background:#fff7ed;border-bottom:2px solid #fdba74;box-shadow:0 3px 12px rgba(15,23,42,.12);
+  font-size:13px;line-height:1.55;color:#7c2d12}
+.rec-banner .rb-text{flex:1 1 320px;min-width:200px}
+.rec-banner button{flex:0 0 auto;border:0;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.rec-banner .rb-save{background:#16a34a;color:#fff}
+.rec-banner .rb-save:hover{background:#15803d}
+.rec-banner .rb-drop{background:#e2e8f0;color:#334155}
+.rec-banner .rb-drop:hover{background:#cbd5e1}
+@media (max-width:760px){.rec-banner{font-size:12px;padding:8px 12px}.rec-banner button{padding:6px 10px}}
 .dl-tip.ok{color:#166534;background:#f0fdf4;border:1px solid #bbf7d0}
 .dl-tip.err{color:var(--red);background:#fef2f2;border:1px solid #fecaca}
 
