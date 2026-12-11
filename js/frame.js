@@ -305,15 +305,37 @@
     return resolveRule(FRAMEWORK.fileRule.video) + ext;
   }
 
+  /* 下载按钮下方的双语反馈：成功显示文件名与下载栏位置，失败说明原因 */
+  function showDlTip(text, kind) {
+    const btn = document.getElementById('btnDownloadVideo');
+    if (!btn) return;
+    let tip = document.getElementById('dlTip');
+    if (!tip) {
+      tip = document.createElement('p');
+      tip.id = 'dlTip';
+      btn.parentNode.appendChild(tip);
+    }
+    tip.className = 'dl-tip ' + (kind === 'ok' ? 'ok' : 'err');
+    tip.textContent = text;
+  }
+
   function downloadVideo() {
-    if (!rec.url) return;
+    if (!rec.url) {
+      // 录过但没拿到数据 → 保留「录制中断」的具体原因；其余情况给通用提示
+      const lost = rec.error === 'empty' || rec.error === 'failed';
+      showDlTip(lost ? L.dl.lost : L.dl.noVideo, 'err');
+      return;
+    }
     const a = document.createElement('a');
     a.href = rec.url;
-    a.download = videoFilename();
+    const name = videoFilename();
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    logEvent('下载录屏视频', videoFilename());
+    // 文案里中意两处都有 {name}，必须全部替换
+    showDlTip(L.dl.started.split('{name}').join(name), 'ok');
+    logEvent('下载录屏视频', name);
   }
 
   /* ---------- 倒计时 ---------- */
@@ -562,13 +584,11 @@
             if (token !== renderToken) return;
             dl.disabled = false;
             dl.textContent = L.btn.downloadVideo;
-            if (!rec.url) {
-              const tip = document.createElement('p');
-              tip.className = 'rec-note';
-              tip.textContent = '视频未能保存（录制可能被系统中断）/ Video non salvato (registrazione interrotta). 请用手机录屏备份并告知老师。';
-              dl.parentNode.appendChild(tip);
-            }
+            if (!rec.url) showDlTip(L.dl.lost, 'err');
           });
+        } else {
+          // 权限被拒或浏览器不支持：上方 note 已双语说明，按钮别再写“保存中”
+          dl.textContent = L.btn.downloadVideo;
         }
       }
 

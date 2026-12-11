@@ -151,6 +151,12 @@ html,body{
 .end-wrap ul{text-align:left;font-size:1.8vmin;line-height:1.7;color:var(--ink);margin:.5vmin 0}
 .mail{padding:1vmin 2vmin;background:#eff6ff;border:1px solid #bfdbfe;border-radius:.8vmin;font-size:2vmin;font-weight:700;color:#1e40af}
 .rec-note{font-size:1.5vmin;color:var(--red);margin:.3vmin 0 0}
+.dl-tip{
+  font-size:1.5vmin;margin:.6vmin 0 0;padding:.8vmin 1.6vmin;border-radius:.6vmin;
+  font-weight:700;line-height:1.5;max-width:82%;
+}
+.dl-tip.ok{color:#166534;background:#f0fdf4;border:1px solid #bbf7d0}
+.dl-tip.err{color:var(--red);background:#fef2f2;border:1px solid #fecaca}
 
 /* 个人信息页 */
 .profile-card{

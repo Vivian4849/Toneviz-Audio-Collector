@@ -158,6 +158,11 @@ const FRAMEWORK = {
       unsupported: '当前浏览器不支持录制 / Registrazione non supportata da questo browser',
       ready:       '视频已录制完成，可以下载 / Video pronto, puoi scaricarlo'
     },
+    dl: {
+      started: '视频已开始下载：“{name}”。请到浏览器右上角的下载栏查看 / Download di “{name}” avviato. Controlla la barra dei download in alto a destra del browser',
+      noVideo: '视频尚未准备好，暂时无法下载。请稍等片刻或告知老师 / Video non ancora pronto, download non disponibile. Attendi un momento o avvisa l’insegnante',
+      lost: '视频未能保存（录制可能被中断）。请用电脑或手机自带的录屏功能备份，并告知老师 / Video non salvato (registrazione interrotta). Usa la registrazione dello schermo del computer o dello smartphone e avvisa l’insegnante'
+    },
     fnLabel: {
       pre:  '前测录音文件名（照此改名） / Nome file pre-test (rinomina così)',
       post: '后测录音文件名（照此改名） / Nome file post-test (rinomina così)'
