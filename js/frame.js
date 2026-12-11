@@ -305,6 +305,36 @@
     return resolveRule(FRAMEWORK.fileRule.video) + ext;
   }
 
+  /* 复制上传链接：优先 Clipboard API，失败则选中文字让用户手动复制 */
+  function copyUploadLink(token) {
+    const u = FRAMEWORK.uploadUrl || '';
+    const box = $('uploadCopied');
+    const show = function (msg, ok) {
+      if (!box) return;
+      box.textContent = msg;
+      box.className = 'upload-copied ' + (ok ? 'ok' : 'err');
+      box.hidden = false;
+      if (token === renderToken) {
+        setTimeout(function () { box.hidden = true; }, 4000);
+      }
+    };
+    const fallback = function () {
+      const el = $('uploadLink');
+      if (el && window.getSelection && document.createRange) {
+        try {
+          const r = document.createRange(); r.selectNodeContents(el);
+          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        } catch (e) {}
+      }
+      show(L.upload.fail, false);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText && u) {
+      navigator.clipboard.writeText(u).then(function () { show(L.upload.copied, true); }).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
   /* 下载按钮下方的双语反馈：成功显示文件名与下载栏位置，失败说明原因 */
   function showDlTip(text, kind) {
     const btn = document.getElementById('btnDownloadVideo');
@@ -572,7 +602,14 @@
         '<li>' + L.endFiles.pre + '：' + resolveRule(FRAMEWORK.fileRule.pre) + '</li>' +
         '<li>' + L.endFiles.post + '：' + resolveRule(FRAMEWORK.fileRule.post) + '</li>' +
         '<li>' + L.endFiles.video + '：' + videoFilename() + '</li>' +
-        '</ul><div class="mail">' + FRAMEWORK.email + '</div>' + note + '</div>';
+        '</ul><div class="mail">' + FRAMEWORK.email + '</div>' +
+        '<div class="upload-box">' +
+          '<div class="upload-title">' + L.upload.title + '</div>' +
+          '<button type="button" class="copy-link" id="btnCopyLink">' + L.btn.copyLink + '</button>' +
+          '<div class="upload-link" id="uploadLink" title="' + L.upload.hint + '">' + FRAMEWORK.uploadUrl + '</div>' +
+          '<div class="upload-hint">' + L.upload.hint + '</div>' +
+          '<div class="upload-copied" id="uploadCopied" hidden></div>' +
+        '</div>' + note + '</div>';
 
       const dl = addBtn(L.btn.downloadVideo, 'btn-main', downloadVideo);
       dl.id = 'btnDownloadVideo';
@@ -591,6 +628,22 @@
           dl.textContent = L.btn.downloadVideo;
         }
       }
+
+      const upBtn = addBtn(L.btn.uploadFile, 'btn-main btn-upload', function () {
+        const u = FRAMEWORK.uploadUrl;
+        if (!u) return;
+        const w = window.open(u, '_blank');
+        if (!w) { // 弹窗被拦截时，复制链接文字兜底
+          copyUploadLink(token);
+        }
+      });
+      upBtn.id = 'btnUploadFile';
+
+      // 复制上传链接（点击链接文字或复制按钮）
+      const linkEl = $('uploadLink');
+      if (linkEl) linkEl.addEventListener('click', function () { copyUploadLink(token); });
+      const copyBtn = $('btnCopyLink');
+      if (copyBtn) copyBtn.addEventListener('click', function () { copyUploadLink(token); });
 
       addBtn(L.btn.checkin, 'btn-main', function () {
         clearTimer();

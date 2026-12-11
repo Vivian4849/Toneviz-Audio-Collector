@@ -23,6 +23,8 @@ const FRAMEWORK = {
     TEST: 'https://app.tickwhale.com/h5/toneviz/?id=ds6uoc8rm3q4'
   },
   email: 'xiangling.jiang01@unipa.it',
+  // 视频素材上传链接（SharePoint，末页单独按钮 + 可复制文字）
+  uploadUrl: 'https://unipa-my.sharepoint.com/:f:/g/personal/xiangling_jiang01_unipa_it/IgDS58Q5qwHASpO5AdDUx3DqATJGDfzqgWhnmOia54L2cm0',
   backendUrl: 'https://script.google.com/macros/s/AKfycbwqPA51p2TkP1Fb07oynBLEOUawOrCHvzT7CClqaQ70O0gXbxdOjzyFXMOQiXI-Zzak/exec',
 
   /* ---------- 词表 ---------- */
@@ -118,8 +120,8 @@ const FRAMEWORK = {
       it: 'Leggi ad alta voce le parole qui sotto e registra con il registratore del telefono. Al termine, rinomina il file secondo le indicazioni e salvalo sul telefono.'
     },
     end: {
-      zh: '请点击页面的下载视频按钮，将录制好的视频按照规定重命名，然后发送到老师的邮箱，然后点击已完成打卡按钮。',
-      it: 'Clicca sul pulsante “Scarica video” nella pagina, rinomina il video registrato secondo le indicazioni e invialo all’indirizzo email dell’insegnante, poi clicca su “Check-in completato”.'
+      zh: '请点击页面的下载视频按钮，将录制好的视频按照规定重命名，通过这个链接上传你们的视频素材。如果你们没有办法通过这个链接上传，请将视频文件发送到老师的邮箱，或者上传到 Google Drive 上，之后将下载链接跟其他的音频文件一起发送到老师的邮箱，然后点击已完成打卡按钮。',
+      it: 'Clicca sul pulsante “Scarica video” nella pagina, rinomina il video registrato secondo le indicazioni e carica i tuoi materiali video tramite questo link. Se non riesci a caricare tramite il link, invia il file video all’indirizzo email dell’insegnante oppure caricalo su Google Drive; in seguito invia il link di download insieme agli altri file audio all’indirizzo email dell’insegnante. Infine, clicca sul pulsante “Check-in completato”.'
     }
   },
 
@@ -148,7 +150,9 @@ const FRAMEWORK = {
       checkin:   '完成打卡 / Check-in completato',
       checked:   '✓ 已完成打卡，可以关闭系统 / ✓ Check-in completato, puoi chiudere il sistema',
       downloadVideo: '下载视频 / Scarica video',
-      videoSaving:   '视频保存中… / Salvataggio video…'
+      videoSaving:   '视频保存中… / Salvataggio video…',
+      uploadFile:    '上传视频文件 / Carica video',
+      copyLink:      '复制上传链接 / Copia link'
     },
     rec: {
       on:          '● 录制中 / Registrazione',
@@ -170,11 +174,17 @@ const FRAMEWORK = {
     doneTitle: '训练到此结束 / Allenamento concluso',
     doneSub:   '{n} 个词全部练习完成 / Tutte le {n} parole completate',
     endTitle:  '本次训练到此全部结束 / Allenamento concluso',
-    endSub:    '请把下面三个文件重命名后发送到老师邮箱 / Rinomina i tre file qui sotto e inviali all’insegnante',
+    endSub:    '请点击页面的下载视频按钮，将录制好的视频按规定重命名后通过上传链接提交；若无法上传，请把视频发到老师邮箱，或上传 Google Drive 后将下载链接连同音频文件一起发到老师邮箱，最后点击已完成打卡按钮。 / Clicca su “Scarica video”, rinomina il video e caricalo tramite il link di caricamento; se non riesci, invia il video via email oppure caricalo su Google Drive e invia il link insieme agli altri file audio, poi clicca su “Check-in completato”.',
     endFiles:  {
       pre:   '前测录音 / Registrazione pre-test',
       post:  '后测录音 / Registrazione post-test',
       video: '系统录屏 / Registrazione schermo'
+    },
+    upload: {
+      title:  '视频素材上传链接 / Link per caricare i video',
+      hint:   '点击下面的链接即可复制，粘贴到浏览器打开 / Clicca il link qui sotto per copiarlo, poi incollalo nel browser',
+      copied: '✓ 链接已复制 / Link copiato',
+      fail:   '复制失败，请长按或手动选择链接文字 / Copia non riuscita: seleziona il testo manualmente'
     },
     startTitle:'Toneviz 训练流程 / Flusso di allenamento Toneviz',
     startHint: '请先点击下面的按钮进入系统 / Clicca il pulsante qui sotto per entrare',
