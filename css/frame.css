@@ -241,3 +241,33 @@ html,body{
   background:#1e293b;color:#e2e8f0;cursor:pointer;
 }
 #debugBar button.cur{background:var(--blue);border-color:var(--blue)}
+
+/* ===== 末页 v3：黄色框左右布局 + 重点句标红（预览确认版） ===== */
+#bottom.end-only{min-height:12%;padding:1% 5% 1.4%}
+#bottom.end-only #scriptText,#bottom.end-only #audioTag{display:none!important}
+.end-wrap.end-v2{height:auto;max-height:100%;justify-content:center;gap:1vmin;padding-top:0}
+.end-v2 h2{font-size:3.1vmin;margin-bottom:.2vmin}
+.end-v2 .end-lead{font-size:1.62vmin;line-height:1.55;color:var(--sub);max-width:86%}
+.end-v2 .end-lead.it{font-size:1.5vmin;color:#64748b;max-width:92%}
+.end-v2 .end-lead .hl-red{color:#dc2626;font-weight:800;background:#fee2e2;padding:0 .3vmin;border-radius:.3vmin;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.end-v2 .upload-box-v2{width:100%;flex:0 0 auto;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left;margin:.3vmin 0 0}
+.end-v2 .ub-cols{display:flex;width:100%;align-items:stretch}
+.end-v2 .ub-col{padding:1.25vmin 1.9vmin;min-width:0}
+.end-v2 .ub-files{flex:1.02 1 0;border-right:1px dashed #fcd34d}
+.end-v2 .ub-side{flex:1 1 0;display:flex;flex-direction:column;align-items:stretch;gap:1vmin;justify-content:center}
+.end-v2 .ub-side>*{flex:0 0 auto}
+.end-v2 .ub-linkbar{display:flex;align-items:center;gap:1.2vmin;width:100%;padding:1vmin 1.9vmin;border-top:1px dashed #fcd34d;background:#fffdf3}
+.end-v2 .lb-label{font-size:1.32vmin;font-weight:800;color:#92400e;white-space:nowrap}
+.end-v2 .ub-linkbar .upload-link{flex:1 1 auto;min-width:0;font-size:1.15vmin;line-height:1.45;padding:.45vmin .8vmin;max-width:none;display:block;height:auto;overflow-wrap:anywhere}
+.end-v2 .ub-linkbar .copy-link{flex:0 0 auto;font-size:1.15vmin;padding:.35vmin .9vmin}
+.end-v2 .file-list code{white-space:normal}
+.end-v2 .ub-side .btn-main{padding:.9vmin 1.2vmin;font-size:1.62vmin;border-radius:.6vmin;box-shadow:none;width:100%}
+.end-v2 .file-list{list-style:none;margin:.75vmin 0 0;padding:0;display:flex;flex-direction:column;gap:.95vmin}
+.end-v2 .file-list li{display:flex;flex-direction:column;align-items:flex-start;gap:.2vmin;min-width:0}
+.end-v2 .fl-name{font-size:1.44vmin;font-weight:700;color:#92400e}
+.end-v2 .file-list code{font-family:Consolas,"Courier New",monospace;font-size:1.38vmin;color:#0f172a;background:#fff;border:1px solid #fde68a;border-radius:.4vmin;padding:.28vmin .7vmin;display:inline-block;word-break:break-all;line-height:1.35}
+.end-v2 .ub-mail{font-size:1.28vmin;font-weight:700;color:#1e40af;margin-top:.85vmin;word-break:break-all}
+.end-v2 .ub-side .upload-hint{font-size:1.05vmin;text-align:left}
+.end-v2 .ub-side .upload-copied{font-size:1.1vmin;margin:0}
+.end-v2 .ub-side .dl-tip{max-width:100%;font-size:1.3vmin;margin:.2vmin 0 0;padding:.5vmin .8vmin;line-height:1.4}
+.end-v2 .ub-side .dl-progress{width:100%;max-width:100%;margin:0!important;height:7px}

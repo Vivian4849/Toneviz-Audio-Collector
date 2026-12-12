@@ -126,8 +126,8 @@ const FRAMEWORK = {
       it: 'Leggi ad alta voce le parole qui sotto e registra con il registratore del telefono. Al termine, rinomina il file secondo le indicazioni e salvalo sul telefono.'
     },
     end: {
-      zh: '请点击页面的下载视频按钮，将录制好的视频按照规定重命名，通过这个链接上传你们的视频素材。如果你们没有办法通过这个链接上传，请将视频文件发送到老师的邮箱，或者上传到 Google Drive 上，之后将下载链接跟其他的音频文件一起发送到老师的邮箱，然后点击已完成打卡按钮。',
-      it: 'Clicca sul pulsante “Scarica video” nella pagina, rinomina il video registrato secondo le indicazioni e carica i tuoi materiali video tramite questo link. Se non riesci a caricare tramite il link, invia il file video all’indirizzo email dell’insegnante oppure caricalo su Google Drive; in seguito invia il link di download insieme agli altri file audio all’indirizzo email dell’insegnante. Infine, clicca sul pulsante “Check-in completato”.'
+      zh: '请点击页面的下载视频按钮，将所有视频和音频按照规定重命名，并把所有文件通过下面的按钮或者链接进行上传。如果你们没有办法通过这个链接上传，请将视频文件上传到 Google Drive 上，之后将下载链接跟其他的音频文件一起发送到老师的邮箱，然后点击已完成打卡按钮。',
+      it: 'Clicca il pulsante “Scarica video” nella pagina, rinomina tutti i video e gli audio secondo le indicazioni e carica tutti i file tramite il pulsante o il link qui sotto. Se non riesci a caricare tramite questo link, carica il file video su Google Drive, poi invia il link di download insieme agli altri file audio all’indirizzo email dell’insegnante e infine clicca il pulsante “Check-in completato”.'
     }
   },
 
@@ -158,7 +158,7 @@ const FRAMEWORK = {
       downloadVideo: '下载视频 / Scarica video',
       videoSaving:   '视频保存中… / Salvataggio video…',
       saveAgain:     '重新保存视频 / Salva di nuovo il video',
-      uploadFile:    '上传视频文件 / Carica video',
+      uploadFile:    '上传文件 / Carica file',
       copyLink:      '复制上传链接 / Copia link'
     },
     rec: {
@@ -174,9 +174,9 @@ const FRAMEWORK = {
       saved:    '已保存：“{name}”（{size}）。请到你选择的位置或浏览器下载栏查看 / Salvato: “{name}” ({size}). Controlla la cartella scelta o la barra dei download',
       saveFail: '保存没成功：{msg}。视频仍备份在浏览器本地，点“重新保存视频”可以再试一次 / Salvataggio non riuscito: {msg}. Il video resta conservato nel browser: clicca “Salva di nuovo il video” per riprovare',
       cancel:   '你取消了保存。视频已备份在浏览器本地，随时可以再保存 / Salvataggio annullato. Il video è comunque conservato nel browser: puoi salvarlo quando vuoi',
-      cached:   '视频已自动备份在本浏览器（{size}）。即使下载失败也不会丢，请在关闭页面前先保存 / Il video è già conservato in questo browser ({size}). Anche se il download fallisce non si perde: salvalo prima di chiudere la pagina',
+      cached:   '本浏览器另存了一份保险副本（{size}），只用于“下载失败 / 误关页面”时补救，不能代替下载：请点上方【下载视频】存到电脑后再重命名上传。\nNel browser c’è una copia di sicurezza ({size}) solo per il caso di download fallito o pagina chiusa: non sostituisce il download. Salva il video con 【Scarica video】, rinominalo e caricalo.',
       recovered:'已从浏览器本地找回上次的录屏（{size}），现在可以保存了 / Registrazione precedente recuperata dal browser ({size}): ora puoi salvarla',
-      cachedSaved:'视频已保存，同时在本浏览器留有一份备份（{size}）。万一原文件丢失，可以点“重新保存视频”再取一次 / Video salvato, con una copia di sicurezza in questo browser ({size}). Se il file si perde, clicca “Salva di nuovo il video”',
+      cachedSaved:'视频已保存；本浏览器另存了一份保险副本（{size}），仅在原文件丢失时可点“重新保存视频”再取。\nVideo salvato; nel browser resta una copia di sicurezza ({size}): se il file si perde, clicca “Salva di nuovo il video”.',
       started: '视频已开始下载：“{name}”。请到浏览器右上角的下载栏查看 / Download di “{name}” avviato. Controlla la barra dei download in alto a destra del browser',
       noVideo: '视频尚未准备好，暂时无法下载。请稍等片刻或告知老师 / Video non ancora pronto, download non disponibile. Attendi un momento o avvisa l’insegnante',
       lost: '视频未能保存（录制可能被中断）。请用电脑或手机自带的录屏功能备份，并告知老师 / Video non salvato (registrazione interrotta). Usa la registrazione dello schermo del computer o dello smartphone e avvisa l’insegnante'
@@ -194,16 +194,22 @@ const FRAMEWORK = {
     },
     doneTitle: '训练到此结束 / Allenamento concluso',
     doneSub:   '{n} 个词全部练习完成 / Tutte le {n} parole completate',
+    endEm: {
+      zh: '并把所有文件通过下面的按钮或者链接进行上传。',
+      it: 'e carica tutti i file tramite il pulsante o il link qui sotto.'
+    },
     endTitle:  '本次训练到此全部结束 / Allenamento concluso',
-    endSub:    '请点击页面的下载视频按钮，将录制好的视频按照规定重命名，通过这个链接上传你们的视频素材。如果你们没有办法通过这个链接上传，请将视频文件发送到老师的邮箱，或者上传到 Google Drive 上，之后将下载链接跟其他的音频文件一起发送到老师的邮箱，然后点击已完成打卡按钮。 / Clicca sul pulsante “Scarica video” nella pagina, rinomina il video registrato secondo le indicazioni e carica i tuoi materiali video tramite questo link. Se non riesci a caricare tramite il link, invia il file video all’indirizzo email dell’insegnante oppure caricalo su Google Drive; in seguito invia il link di download insieme agli altri file audio all’indirizzo email dell’insegnante. Infine, clicca sul pulsante “Check-in completato”.',
+    endSub:    '请点击页面的下载视频按钮，将所有视频和音频按照规定重命名，并把所有文件通过下面的按钮或者链接进行上传。如果你们没有办法通过这个链接上传，请将视频文件上传到 Google Drive 上，之后将下载链接跟其他的音频文件一起发送到老师的邮箱，然后点击已完成打卡按钮。 / Clicca il pulsante “Scarica video” nella pagina, rinomina tutti i video e gli audio secondo le indicazioni e carica tutti i file tramite il pulsante o il link qui sotto. Se non riesci a caricare tramite questo link, carica il file video su Google Drive, poi invia il link di download insieme agli altri file audio all’indirizzo email dell’insegnante e infine clicca il pulsante “Check-in completato”.',
     endFiles:  {
+      title: '需提交的文件与命名 / File da consegnare e nomi',
       pre:   '前测录音 / Registrazione pre-test',
       post:  '后测录音 / Registrazione post-test',
       video: '系统录屏 / Registrazione schermo'
     },
     upload: {
-      title:  '视频素材上传链接 / Link per caricare i video',
+      title:  '文件上传链接 / Link per caricare i file',
       hint:   '点击下面的链接即可复制，粘贴到浏览器打开 / Clicca il link qui sotto per copiarlo, poi incollalo nel browser',
+      emailLabel: '老师邮箱 / Email dell’insegnante',
       copied: '✓ 链接已复制 / Link copiato',
       fail:   '复制失败，请长按或手动选择链接文字 / Copia non riuscita: seleziona il testo manualmente'
     },

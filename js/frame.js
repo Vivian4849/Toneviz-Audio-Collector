@@ -471,6 +471,7 @@
       btn.parentNode.appendChild(tip);
     }
     tip.className = 'dl-tip ' + (kind === 'ok' ? 'ok' : 'err');
+    tip.style.whiteSpace = 'pre-line';
     tip.textContent = text;
   }
 
@@ -643,12 +644,12 @@
       return meta ? loadBackup(meta.key) : null;
     }).then(function (bk) {
       if (token !== renderToken) return;
-      if (!bk || !adoptBackup(bk)) { showDlTip(L.dl.lost, 'err'); return; }
+      if (!bk || !adoptBackup(bk)) { dl.disabled = true; return; }
       dl.disabled = false;
       dl.textContent = L.btn.downloadVideo;
       showDlTip(L.dl.recovered.split('{size}').join(fmtSize(rec.bytes)), 'ok');
     }).catch(function () {
-      if (token === renderToken) showDlTip(L.dl.lost, 'err');
+      /* 末页不再显示“视频未能保存”长提示 */
     });
   }
 
@@ -726,6 +727,7 @@
 
     const isStart = (sc.type === 'startTrain');
     bottom.hidden = (sc.type === 'next' || sc.type === 'profile' || isStart);
+    bottom.classList.toggle('end-only', sc.type === 'end');
     $('topbar').hidden = isStart;
     $('sceneLabel').textContent = sc.label || '';
     $('progress').textContent = (current + 1) + ' / ' + sequence.length;
@@ -881,29 +883,45 @@
         note = '<p class="rec-note">' +
           (rec.error === 'unsupported' ? L.rec.unsupported : L.rec.denied) + '</p>';
       }
-      scene.innerHTML = '<div class="end-wrap"><h2>' + L.endTitle + '</h2>' +
-        '<p>' + L.endSub + '</p><ul>' +
-        '<li>' + L.endFiles.pre + '：' + resolveRule(FRAMEWORK.fileRule.pre) + '</li>' +
-        '<li>' + L.endFiles.post + '：' + resolveRule(FRAMEWORK.fileRule.post) + '</li>' +
-        '<li>' + L.endFiles.video + '：' + videoFilename() + '</li>' +
-        '</ul><div class="mail">' + FRAMEWORK.email + '</div>' +
-        '<div class="upload-box">' +
-          '<div class="upload-title">' + L.upload.title + '</div>' +
-          '<button type="button" class="copy-link" id="btnCopyLink">' + L.btn.copyLink + '</button>' +
-          '<div class="upload-link" id="uploadLink" title="' + L.upload.hint + '">' + FRAMEWORK.uploadUrl + '</div>' +
-          '<div class="upload-hint">' + L.upload.hint + '</div>' +
-          '<div class="upload-copied" id="uploadCopied" hidden></div>' +
+      const emph = function (txt, key) {
+        const em = (L.endEm && L.endEm[key]) || '';
+        if (!em || String(txt).indexOf(em) < 0) return String(txt);
+        return String(txt).replace(em, '<strong class="hl-red">' + em + '</strong>');
+      };
+      const leadZh = String(L.endSub).split(' / ')[0];
+      const leadIt = String(L.endSub).split(' / ')[1] || '';
+      scene.innerHTML = '<div class="end-wrap end-v2">' +
+        '<h2>' + L.endTitle + '</h2>' +
+        '<p class="end-lead">' + emph(leadZh, 'zh') + '</p>' +
+        '<p class="end-lead it">' + emph(leadIt, 'it') + '</p>' +
+        '<div class="upload-box upload-box-v2">' +
+          '<div class="ub-cols">' +
+            '<div class="ub-col ub-files">' +
+              '<div class="upload-title">' + L.endFiles.title + '</div>' +
+              '<ul class="file-list">' +
+                '<li><span class="fl-name">' + L.endFiles.pre + '</span><code>' + resolveRule(FRAMEWORK.fileRule.pre) + '</code></li>' +
+                '<li><span class="fl-name">' + L.endFiles.post + '</span><code>' + resolveRule(FRAMEWORK.fileRule.post) + '</code></li>' +
+                '<li><span class="fl-name">' + L.endFiles.video + '</span><code>' + videoFilename() + '</code></li>' +
+              '</ul>' +
+              '<div class="ub-mail">' + L.upload.emailLabel + '：' + FRAMEWORK.email + '</div>' +
+            '</div>' +
+            '<div class="ub-col ub-side">' +
+              '<button type="button" class="btn-main" id="btnDownloadVideo">' + L.btn.downloadVideo + '</button>' +
+              '<div class="dl-progress" id="dlProgress" hidden><i></i></div>' +
+              '<button type="button" class="btn-main btn-upload" id="btnUploadFile">' + L.btn.uploadFile + '</button>' +
+              '<div class="upload-hint">' + L.upload.hint + '</div>' +
+              '<div class="upload-copied" id="uploadCopied" hidden></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ub-linkbar">' +
+            '<span class="lb-label">' + L.upload.title + '</span>' +
+            '<div class="upload-link" id="uploadLink" title="' + L.upload.hint + '">' + FRAMEWORK.uploadUrl + '</div>' +
+            '<button type="button" class="copy-link" id="btnCopyLink">' + L.btn.copyLink + '</button>' +
+          '</div>' +
         '</div>' + note + '</div>';
 
-      const dl = addBtn(L.btn.downloadVideo, 'btn-main', downloadVideo);
-      dl.id = 'btnDownloadVideo';
-      // 进度条 + 本地备份提示
-      const prog = document.createElement('div');
-      prog.id = 'dlProgress';
-      prog.className = 'dl-progress';
-      prog.hidden = true;
-      prog.innerHTML = '<i></i>';
-      dl.parentNode.insertBefore(prog, dl.nextSibling);
+      const dl = $('btnDownloadVideo');
+      dl.addEventListener('click', downloadVideo);
 
       if (!rec.url) {
         dl.disabled = true;
@@ -930,7 +948,8 @@
         showDlTip(ck2.split('{size}').join(fmtSize(rec.bytes)), 'ok');
       }
 
-      const upBtn = addBtn(L.btn.uploadFile, 'btn-main btn-upload', function () {
+      const upBtn = $('btnUploadFile');
+      upBtn.addEventListener('click', function () {
         const u = FRAMEWORK.uploadUrl;
         if (!u) return;
         const w = window.open(u, '_blank');
@@ -938,7 +957,6 @@
           copyUploadLink(token);
         }
       });
-      upBtn.id = 'btnUploadFile';
 
       // 复制上传链接（点击链接文字或复制按钮）
       const linkEl = $('uploadLink');
