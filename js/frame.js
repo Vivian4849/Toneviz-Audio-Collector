@@ -43,15 +43,13 @@
     key: '', saved: false, seq: 0
   };
 
-  /* 链接号 → 录音版本性别：T1/T2/T5 男声，T3/T4/T6 女声（高变异训练）
-     优先取 content.js 的 voiceBySession 表；兜底逻辑与该表保持一致 */
+  /* 链接号 → 录音版本性别：T1/T3/T5 女声，T2/T4/T6 男声（高变异训练）
+     优先取 content.js 的 voiceBySession 表；兜底逻辑与该表保持一致（奇数女、偶数男） */
   function voiceFor(session) {
     const s = String(session || ORDER_ID || profile.session || '').toUpperCase();
     if (FRAMEWORK.voiceBySession[s]) return FRAMEWORK.voiceBySession[s];
-    const MALE_SESSIONS = { T1: 1, T2: 1, T5: 1 };
-    if (MALE_SESSIONS[s]) return 'male';
     const m = s.match(/T([1-6])/);
-    if (m) return MALE_SESSIONS['T' + m[1]] ? 'male' : 'female';
+    if (m) return (Number(m[1]) % 2 === 1) ? 'female' : 'male';
     return 'female';
   }
 
@@ -824,7 +822,7 @@
     }
 
     else if (sc.type === 'qr') {
-      // 高变异训练：按 order 分流二维码与链接（T1/T2/T5 男声，T3/T4/T6 女声），TEST 用示范码
+      // 高变异训练：按 order 分流二维码与链接（T1/T3/T5 女声，T2/T4/T6 男声），TEST 用示范码
       const sess = String(ORDER_ID || profile.session || '').toUpperCase();
       const qrImg = (FRAMEWORK.ASSETS.image.qrBySession || {})[sess] || IMG.qr;
       const qrLink = (FRAMEWORK.linkBySession || {})[sess] || FRAMEWORK.link;

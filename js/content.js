@@ -8,7 +8,7 @@
  *    （正式录音到位后，填 ASSETS.audio 路径即自动优先用真人语音）
  * 5. 默认 ?set=test 为 4 词示范；?set=main 切到 16 词正式版
  * 6. pinyin = 不带声调（前测/后测词表）；pinyinTone = 带声调（练习词语页）
- * 7. 录音版本男女声：T1/T2/T5 男声、T3/T4/T6 女声（高变异训练，链接/二维码/标签一致）
+ * 7. 录音版本男女声：T1/T3/T5 女声、T2/T4/T6 男声（高变异训练，链接/二维码/标签一致）
  * ============================================================ */
 
 const FRAMEWORK = {
@@ -24,10 +24,10 @@ const FRAMEWORK = {
   },
   useTTS: true,                // 无真人语音时用浏览器朗读双语指导语
   link: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
-  // 高变异训练：T1/T2/T5 男声，T3/T4/T6 女声；TEST 为 4 词示范，用另一套链接
+  // 高变异训练：T1/T3/T5 女声，T2/T4/T6 男声；TEST 为 4 词示范，用另一套链接
   linkBySession: {
-    T1: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h', T2: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h', T5: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
-    T3: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5', T4: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5', T6: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5',
+    T1: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5', T3: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5', T5: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5',
+    T2: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h', T4: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h', T6: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
     TEST: 'https://app.tickwhale.com/h5/toneviz/?id=ds6uoc8rm3q4'
   },
   email: 'xiangling.jiang01@unipa.it',
@@ -64,10 +64,10 @@ const FRAMEWORK = {
   preWords: [],
   postWords: [],
 
-  /* ---------- 录音版本男女声：T1/T2/T5 男声，T3/T4/T6 女声（与链接/二维码一致） ---------- */
+  /* ---------- 录音版本男女声：T1/T3/T5 女声，T2/T4/T6 男声（与链接/二维码一致） ---------- */
   voiceBySession: {
-    T1: 'male', T2: 'male',  T5: 'male',
-    T3: 'female', T4: 'female', T6: 'female', TEST: 'female'
+    T1: 'female', T3: 'female', T5: 'female',
+    T2: 'male',   T4: 'male',   T6: 'male', TEST: 'female'
   },
   voiceLabel: {
     female: '女声版录音 / Registrazione femminile',
@@ -239,10 +239,10 @@ const FRAMEWORK = {
     },
     image: {
       qr: 'qr/qr.png',
-      // 高变异训练二维码：T1/T2/T5 男声用 qr.png，T3/T4/T6 女声用 qr-female.png，TEST 用示范码
+      // 高变异训练二维码：T1/T3/T5 女声用 qr-female.png，T2/T4/T6 男声用 qr.png，TEST 用示范码
       qrBySession: {
-        T1: 'qr/qr.png', T2: 'qr/qr.png', T5: 'qr/qr.png',
-        T3: 'qr/qr-female.png', T4: 'qr/qr-female.png', T6: 'qr/qr-female.png',
+        T1: 'qr/qr-female.png', T3: 'qr/qr-female.png', T5: 'qr/qr-female.png',
+        T2: 'qr/qr.png', T4: 'qr/qr.png', T6: 'qr/qr.png',
         TEST: 'qr/qr-test.png'
       },
       roundCurves: ['curves/round1.png','curves/round2.png','curves/round3.png','curves/round4.png'],
