@@ -8,7 +8,7 @@
  *    （正式录音到位后，填 ASSETS.audio 路径即自动优先用真人语音）
  * 5. 默认 ?set=test 为 4 词示范；?set=main 切到 16 词正式版
  * 6. pinyin = 不带声调（前测/后测词表）；pinyinTone = 带声调（练习词语页）
- * 7. 示范音男女声：由链接号 order 决定，1/3/5 女声、2/4/6 男声
+ * 7. 录音版本男女声：T1/T2/T5 男声、T3/T4/T6 女声（高变异训练，链接/二维码/标签一致）
  * ============================================================ */
 
 const FRAMEWORK = {
@@ -24,8 +24,10 @@ const FRAMEWORK = {
   },
   useTTS: true,                // 无真人语音时用浏览器朗读双语指导语
   link: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
-  // 测试链接（4 词示范，order=TEST）用另一套 Toneviz 链接；其余 T1~T6 仍用上面的 link
+  // 高变异训练：T1/T2/T5 男声，T3/T4/T6 女声；TEST 为 4 词示范，用另一套链接
   linkBySession: {
+    T1: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h', T2: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h', T5: 'https://app.tickwhale.com/h5/toneviz/?id=7ttacieynn1h',
+    T3: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5', T4: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5', T6: 'https://app.tickwhale.com/h5/toneviz/?id=xph0x08lnqw5',
     TEST: 'https://app.tickwhale.com/h5/toneviz/?id=ds6uoc8rm3q4'
   },
   email: 'xiangling.jiang01@unipa.it',
@@ -62,14 +64,14 @@ const FRAMEWORK = {
   preWords: [],
   postWords: [],
 
-  /* ---------- 示范音男女声：按链接号自动切换 ---------- */
+  /* ---------- 录音版本男女声：T1/T2/T5 男声，T3/T4/T6 女声（与链接/二维码一致） ---------- */
   voiceBySession: {
-    T1: 'female', T2: 'male', T3: 'female',
-    T4: 'male',   T5: 'female', T6: 'male', TEST: 'female'
+    T1: 'male', T2: 'male',  T5: 'male',
+    T3: 'female', T4: 'female', T6: 'female', TEST: 'female'
   },
   voiceLabel: {
-    female: '女声示范音 / Voce modello femminile',
-    male:   '男声示范音 / Voce modello maschile'
+    female: '女声版录音 / Registrazione femminile',
+    male:   '男声版录音 / Registrazione maschile'
   },
 
   /* ---------- 文件名规则（{姓名}{组别}{次数} 由信息页自动替换） ---------- */
@@ -237,7 +239,12 @@ const FRAMEWORK = {
     },
     image: {
       qr: 'qr/qr.png',
-      qrBySession: { TEST: 'qr/qr-test.png' },   // 测试链接专用二维码
+      // 高变异训练二维码：T1/T2/T5 男声用 qr.png，T3/T4/T6 女声用 qr-female.png，TEST 用示范码
+      qrBySession: {
+        T1: 'qr/qr.png', T2: 'qr/qr.png', T5: 'qr/qr.png',
+        T3: 'qr/qr-female.png', T4: 'qr/qr-female.png', T6: 'qr/qr-female.png',
+        TEST: 'qr/qr-test.png'
+      },
       roundCurves: ['curves/round1.png','curves/round2.png','curves/round3.png','curves/round4.png'],
       words: []                                                  // 词语页已改为纯文字，不再用图
     }
@@ -259,8 +266,8 @@ const FRAMEWORK = {
       end: '语音 11｜全部结束 / Fine'
     },
     demoAudio: {
-      female: '示范音 A｜女声（T1/T3/T5） / Modello femminile (T1/T3/T5)',
-      male:   '示范音 B｜男声（T2/T4/T6） / Modello maschile (T2/T4/T6)'
+      female: '示范音 A｜女声 / Modello femminile',
+      male:   '示范音 B｜男声 / Modello maschile'
     },
     image: {
       qr: '二维码图片 / Codice QR',
